@@ -36,6 +36,22 @@ class Services
         return static::list()[$slug] ?? null;
     }
 
+    /**
+     * "R1,800": a service's live starting price for marketing cards. Falls back to the seed config if the
+     * services table can't be read, so a database hiccup never takes the homepage down.
+     */
+    public static function fromPrice(string $slug): string
+    {
+        try {
+            $price = static::find($slug)['base_price'] ?? null;
+        } catch (\Throwable $e) {
+            report($e);
+            $price = null;
+        }
+
+        return 'R'.number_format($price ?? config("cleaning_services.list.$slug.base_price", 0));
+    }
+
     public static function bookable(): array
     {
         return array_filter(static::list(), fn ($service) => $service['bookable']);

@@ -75,7 +75,7 @@
             'telephone' => '+27815274711',
             'email' => 'bookings@springkleaners.co.za',
             'image' => url('/images/works/1.png'),
-            'priceRange' => 'R750 - R1800',
+            'priceRange' => 'R650 - R1800',
             'address' => [
                 '@type' => 'PostalAddress',
                 'streetAddress' => '1 Stepney Rd',

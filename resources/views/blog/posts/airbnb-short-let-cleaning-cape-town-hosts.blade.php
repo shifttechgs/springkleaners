@@ -26,7 +26,7 @@
     Guest reviews increasingly mention cleanliness specifically, and a listing's photos only mean something if arriving guests find the same standard in person. A consistent turnover process — not just "a clean," but the same checklist every time — is what actually protects a listing's rating over dozens of bookings.
 </p>
 
-<x-blog.cta heading="From R900 per turnover" text="2 bed/1 bath included, +R100 per extra bedroom. Book online." />
+<x-blog.cta heading="From R900 per turnover" text="1 bed/1 bath included, +R100 per extra bedroom. Book online." />
 
 <x-blog.faq :items="[
     ['q' => 'Can you turn a property around the same day a guest checks out?', 'a' => 'Yes, on weekends — we currently schedule turnovers on Saturdays and Sundays, so same-day changeovers work well for the classic Friday-in/Sunday-out weekend pattern.'],

@@ -14,7 +14,7 @@ return [
 
     'deep-cleaning' => [
         'meta_title' => 'Deep Cleaning Cape Town | Northern Suburbs | SpringKleaners',
-        'meta_description' => 'Professional deep cleaning in Milnerton, Blouberg, Table View, Parklands & Cape Town\'s Northern Suburbs. Free inspection, fully insured, from R1,200. Book online.',
+        'meta_description' => 'Professional deep cleaning in Milnerton, Blouberg, Table View, Parklands & Cape Town\'s Northern Suburbs. Free inspection, fully insured, from R1,800. Book online.',
         'label' => 'Deep Cleaning',
         'h1_line1' => 'Deep Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -35,13 +35,13 @@ return [
             ['q' => 'How long does a deep clean take?', 'a' => 'On average, a deep clean takes around 4 hours, depending on the size of the property and the number of bedrooms and bathrooms. We give you an accurate time estimate after the free inspection.'],
             ['q' => 'How is deep cleaning different from a regular clean?', 'a' => 'A regular clean maintains a space that\'s already tidy. A deep clean resets it — we get into the details a weekly clean skips, like inside appliances, cupboard interiors, skirting boards and built-up grime in bathrooms and kitchens.'],
             ['q' => 'Do I need to be home during the clean?', 'a' => 'No. Many of our clients give access instructions and return to a spotless home. If you\'d prefer to be present, that\'s completely fine too.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'Pricing starts from R1,200 and scales with the number of bedrooms, bathrooms and any add-ons you choose (like interior windows or a balcony clean). You\'ll see the full breakdown before you confirm.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'Pricing starts from R1,800 and scales with the number of bedrooms, bathrooms and any add-ons you choose (like interior windows or a balcony clean). You\'ll see the full breakdown before you confirm.'],
         ],
     ],
 
     'end-of-tenancy' => [
         'meta_title' => 'End-of-Tenancy & Move-Out Cleaning Cape Town | SpringKleaners',
-        'meta_description' => 'End-of-tenancy and move-out cleaning to the standard landlords and letting agents check. Helps protect your deposit. From R1,200, free inspection. Book online.',
+        'meta_description' => 'End-of-tenancy and move-out cleaning to the standard landlords and letting agents check. Helps protect your deposit. From R1,800, free inspection. Book online.',
         'label' => 'End-of-Tenancy Cleaning',
         'h1_line1' => 'End-of-Tenancy Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -133,7 +133,7 @@ return [
 
     'recurring-house-cleaning' => [
         'meta_title' => 'Recurring & Weekly House Cleaning Cape Town | SpringKleaners',
-        'meta_description' => 'Weekly & bi-weekly recurring house cleaning across Cape Town\'s Northern Suburbs. A lighter maintenance clean between Deep Cleans, from R750/visit. Book online.',
+        'meta_description' => 'Weekly & bi-weekly recurring house cleaning across Cape Town\'s Northern Suburbs. A lighter maintenance clean between Deep Cleans, from R650/visit. Book online.',
         'label' => 'Recurring House Cleaning',
         'h1_line1' => 'Recurring House Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -154,7 +154,7 @@ return [
             ['q' => 'How is this different from a Deep Clean?', 'a' => 'A Deep Clean resets a home from scratch — inside appliances, cupboard interiors, built-up grime. Recurring cleaning maintains that standard in between, covering the surfaces and rooms that get used day to day, at a lighter (and lower) rate. Most clients pair a periodic Deep Clean with a weekly or bi-weekly recurring visit.'],
             ['q' => 'How often can I book a recurring clean?', 'a' => 'Weekly or bi-weekly, on a standing slot. Because daily capacity is limited, we lock in your recurring slot in advance so it\'s reserved before it fills up.'],
             ['q' => 'Do I need to be home during the clean?', 'a' => 'No. Most recurring clients give access instructions once and we let ourselves in and out on the agreed schedule. If you\'d prefer to be present, that\'s fine too.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'From R750 per visit for 2 bedrooms and 1 bathroom, plus R100 for each additional bedroom or bathroom — the same scaling model as our Deep Clean, just at a lighter-scope, lower rate.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'From R650 per visit for 2 bedrooms and 1 bathroom, plus R100 for each additional bedroom or bathroom — the same scaling model as our Deep Clean, just at a lighter-scope, lower rate.'],
         ],
     ],
 
@@ -431,7 +431,7 @@ return [
 
     'move-in-cleaning' => [
         'meta_title' => 'Move-In Cleaning Cape Town | Northern Suburbs | SpringKleaners',
-        'meta_description' => 'Move-in cleaning for new homes across Cape Town\'s Northern Suburbs. A fresh-start sanitising clean before you unpack, from R1,200. Book online.',
+        'meta_description' => 'Move-in cleaning for new homes across Cape Town\'s Northern Suburbs. A fresh-start sanitising clean before you unpack, from R1,800. Book online.',
         'label' => 'Move-In Cleaning',
         'h1_line1' => 'Move-In Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -452,7 +452,7 @@ return [
             ['q' => 'How is this different from your End-of-Tenancy clean?', 'a' => 'End-of-Tenancy is built for the person leaving — a letting-agent-standard clean tied to a deposit or handover checklist. Move-In Cleaning is for the person arriving — a fresh-start sanitising clean with no checklist or deposit process involved, focused on making a new space feel genuinely clean before you unpack.'],
             ['q' => 'Can you clean before we get the keys?', 'a' => 'We need access to the property to clean it, so this is usually scheduled for the day you get keys or shortly after — coordinate timing with your agent or the seller and we\'ll fit around it.'],
             ['q' => 'Do you clean empty properties or ones still being moved into?', 'a' => 'Empty or mostly-empty properties work best, since we can reach every cupboard, corner and surface without navigating boxes. If it\'s not fully empty, we\'ll work around what\'s there.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'From R1,200 for 2 bedrooms and 1 bathroom, plus R120 per extra bedroom and R100 per extra bathroom — the same pricing model as our End-of-Tenancy clean, since the scope of work is closely related.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'From R1,800 for 2 bedrooms and 1 bathroom, plus R120 per extra bedroom and R100 per extra bathroom — a similar pricing model to our End-of-Tenancy clean, since the scope of work is closely related.'],
         ],
     ],
 

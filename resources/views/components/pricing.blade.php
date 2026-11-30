@@ -1,3 +1,5 @@
+{{-- "From" prices come from the services table (Admin > Services), so they change when the price does. --}}
+@php($fromPrice = fn (string $slug) => \App\Support\Services::fromPrice($slug))
 <section id="pricing" class="bg-[#0d1b33] section-py overflow-hidden relative">
     <div class="section-wrap relative z-10">
 
@@ -33,7 +35,7 @@
                 {{-- Bottom Card: Pricing --}}
                 <div class="bg-white rounded-xl p-5 flex flex-col flex-1">
                     <div class="mb-4">
-                        <span class="text-[#5b6779] text-[12px] font-medium">From</span><br><span class="text-[#081d3a] text-[34px] font-extrabold tracking-tighter leading-none">R 1200</span>
+                        <span class="text-[#5b6779] text-[12px] font-medium">From</span><br><span class="text-[#081d3a] text-[34px] font-extrabold tracking-tighter leading-none">{{ str_replace('R', 'R ', $fromPrice('deep-cleaning')) }}</span>
                         <span class="text-[#5b6779] text-[12px] ml-1">/ visit</span>
                     </div>
                     <x-arrow-button block href="{{ route('booking.show', ['service' => 'deep-cleaning']) }}">Book Now</x-arrow-button>
@@ -75,7 +77,7 @@
                 {{-- Bottom Card: Pricing --}}
                 <div class="bg-white rounded-xl p-5 flex flex-col flex-1">
                     <div class="mb-4">
-                        <span class="text-[#5b6779] text-[12px] font-medium">From</span><br><span class="text-[#081d3a] text-[34px] font-extrabold tracking-tighter leading-none">R 1,200</span>
+                        <span class="text-[#5b6779] text-[12px] font-medium">From</span><br><span class="text-[#081d3a] text-[34px] font-extrabold tracking-tighter leading-none">{{ str_replace('R', 'R ', $fromPrice('end-of-tenancy')) }}</span>
                         <span class="text-[#5b6779] text-[12px] ml-1">/ property</span>
                     </div>
                     <x-arrow-button block href="{{ route('booking.show', ['service' => 'end-of-tenancy']) }}">Book Now</x-arrow-button>
@@ -121,7 +123,7 @@
                 {{-- Bottom Card: Pricing --}}
                 <div class="bg-white rounded-xl p-5 flex flex-col flex-1">
                     <div class="mb-4">
-                        <span class="text-[#5b6779] text-[12px] font-medium">From</span><br><span class="text-[#081d3a] text-[34px] font-extrabold tracking-tighter leading-none">R 1,800</span>
+                        <span class="text-[#5b6779] text-[12px] font-medium">From</span><br><span class="text-[#081d3a] text-[34px] font-extrabold tracking-tighter leading-none">{{ str_replace('R', 'R ', $fromPrice('post-construction')) }}</span>
                         <span class="text-[#5b6779] text-[12px] ml-1">/ project</span>
                     </div>
                     <x-arrow-button block href="{{ route('booking.show', ['service' => 'post-construction']) }}">Book Now</x-arrow-button>

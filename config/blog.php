@@ -122,7 +122,7 @@ return [
             'slug' => 'end-of-tenancy-cleaning-cost-cape-town',
             'topics' => ['moving', 'costs'],
             'title' => 'How Much Does End-of-Tenancy Cleaning Cost in Cape Town?',
-            'excerpt' => 'From R1,200 for a 2-bed, 1-bath property, scaling with bedrooms, bathrooms, and condition. Here is exactly how the price is built up.',
+            'excerpt' => 'From R1,800 for a 2-bed, 1-bath property, scaling with bedrooms, bathrooms, and condition. Here is exactly how the price is built up.',
             'category' => 'End-of-Tenancy',
             'cover' => '/images/works/blog/end-of-tenancy-cleaning-cost-cape-town.avif',
             'cover_alt' => 'Clean tiled floors in an empty apartment hallway',

@@ -17,7 +17,7 @@
 ]" />
 
 <x-blog.callout label="Starting estimates">
-    As a general guide, our deep clean estimates start from R950 for smaller apartments, with most full-house jobs across the Northern Suburbs landing between R1,200 and R1,800 depending on size and condition. Your final quote is confirmed after inspection — never guessed.
+    Our deep clean starts from R1,800 for 2 bedrooms and 1 bathroom, plus R100 for each extra bedroom and R150 for each extra bathroom. Add-ons like windows or a balcony are priced separately, and you see the full breakdown before you book. Your final quote is confirmed after inspection — never guessed.
 </x-blog.callout>
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">How to get the most accurate quote</h2>
