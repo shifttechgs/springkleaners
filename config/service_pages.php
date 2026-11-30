@@ -14,7 +14,7 @@ return [
 
     'deep-cleaning' => [
         'meta_title' => 'Deep Cleaning Cape Town | Northern Suburbs | SpringKleaners',
-        'meta_description' => 'Professional deep cleaning in Milnerton, Blouberg, Table View, Parklands & Cape Town\'s Northern Suburbs. Free inspection, fully insured, from R1,800. Book online.',
+        'meta_description' => 'Professional deep cleaning in Milnerton, Blouberg, Table View, Parklands & Cape Town\'s Northern Suburbs. Free inspection, fully insured, from {price:deep-cleaning}. Book online.',
         'label' => 'Deep Cleaning',
         'h1_line1' => 'Deep Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -35,13 +35,13 @@ return [
             ['q' => 'How long does a deep clean take?', 'a' => 'On average, a deep clean takes around 4 hours, depending on the size of the property and the number of bedrooms and bathrooms. We give you an accurate time estimate after the free inspection.'],
             ['q' => 'How is deep cleaning different from a regular clean?', 'a' => 'A regular clean maintains a space that\'s already tidy. A deep clean resets it — we get into the details a weekly clean skips, like inside appliances, cupboard interiors, skirting boards and built-up grime in bathrooms and kitchens.'],
             ['q' => 'Do I need to be home during the clean?', 'a' => 'No. Many of our clients give access instructions and return to a spotless home. If you\'d prefer to be present, that\'s completely fine too.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'Pricing starts from R1,800 and scales with the number of bedrooms, bathrooms and any add-ons you choose (like interior windows or a balcony clean). You\'ll see the full breakdown before you confirm.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'Pricing starts from {price:deep-cleaning} and scales with the number of bedrooms, bathrooms and any add-ons you choose (like interior windows or a balcony clean). You\'ll see the full breakdown before you confirm.'],
         ],
     ],
 
     'end-of-tenancy' => [
         'meta_title' => 'End-of-Tenancy & Move-Out Cleaning Cape Town | SpringKleaners',
-        'meta_description' => 'End-of-tenancy and move-out cleaning to the standard landlords and letting agents check. Helps protect your deposit. From R1,800, free inspection. Book online.',
+        'meta_description' => 'End-of-tenancy and move-out cleaning to the standard landlords and letting agents check. Helps protect your deposit. From {price:end-of-tenancy}, free inspection. Book online.',
         'label' => 'End-of-Tenancy Cleaning',
         'h1_line1' => 'End-of-Tenancy Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -68,7 +68,7 @@ return [
 
     'post-construction' => [
         'meta_title' => 'Post-Construction & Builders Cleaning Cape Town | SpringKleaners',
-        'meta_description' => 'Post-construction & builders cleaning for new builds and renovations across Cape Town\'s Northern Suburbs. Dust, debris & paint cleanup to move-in ready. From R1,800.',
+        'meta_description' => 'Post-construction & builders cleaning for new builds and renovations across Cape Town\'s Northern Suburbs. Dust, debris & paint cleanup to move-in ready. From {price:post-construction}.',
         'label' => 'Post Construction Cleaning',
         'h1_line1' => 'Post-Construction Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -133,7 +133,7 @@ return [
 
     'recurring-house-cleaning' => [
         'meta_title' => 'Recurring & Weekly House Cleaning Cape Town | SpringKleaners',
-        'meta_description' => 'Weekly & bi-weekly recurring house cleaning across Cape Town\'s Northern Suburbs. A lighter maintenance clean between Deep Cleans, from R650/visit. Book online.',
+        'meta_description' => 'Weekly & bi-weekly recurring house cleaning across Cape Town\'s Northern Suburbs. A lighter maintenance clean between Deep Cleans, from {price:recurring-house-cleaning}/visit. Book online.',
         'label' => 'Recurring House Cleaning',
         'h1_line1' => 'Recurring House Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -154,7 +154,7 @@ return [
             ['q' => 'How is this different from a Deep Clean?', 'a' => 'A Deep Clean resets a home from scratch — inside appliances, cupboard interiors, built-up grime. Recurring cleaning maintains that standard in between, covering the surfaces and rooms that get used day to day, at a lighter (and lower) rate. Most clients pair a periodic Deep Clean with a weekly or bi-weekly recurring visit.'],
             ['q' => 'How often can I book a recurring clean?', 'a' => 'Weekly or bi-weekly, on a standing slot. Because daily capacity is limited, we lock in your recurring slot in advance so it\'s reserved before it fills up.'],
             ['q' => 'Do I need to be home during the clean?', 'a' => 'No. Most recurring clients give access instructions once and we let ourselves in and out on the agreed schedule. If you\'d prefer to be present, that\'s fine too.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'From R650 per visit for 2 bedrooms and 1 bathroom, plus R100 for each additional bedroom or bathroom — the same scaling model as our Deep Clean, just at a lighter-scope, lower rate.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'From {price:recurring-house-cleaning} per visit for 2 bedrooms and 1 bathroom, plus {price:recurring-house-cleaning.bedroom} for each additional bedroom and {price:recurring-house-cleaning.bathroom} for each additional bathroom — the same scaling model as our Deep Clean, just at a lighter-scope, lower rate.'],
         ],
     ],
 
@@ -232,7 +232,7 @@ return [
 
     'window-cleaning' => [
         'meta_title' => 'Window Cleaning Cape Town | Northern Suburbs | SpringKleaners',
-        'meta_description' => 'Interior & exterior window cleaning across Cape Town\'s Northern Suburbs. Streak-free glass, frames & tracks: R50 per window inside & out, R80 per glass door panel.',
+        'meta_description' => 'Interior & exterior window cleaning across Cape Town\'s Northern Suburbs. Streak-free glass, frames & tracks: {price:addon.windows} per window inside & out, {price:addon.sliding-door-panels} per glass door panel.',
         'label' => 'Window Cleaning',
         'h1_line1' => 'Window Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -250,16 +250,16 @@ return [
         'hero_image' => '/images/works/service-pages/window-cleaning.avif',
         'hero_alt' => 'SpringKleaners team member cleaning a large window',
         'pricing_mode' => 'quote',
-        'pricing_headline' => 'R50',
+        'pricing_headline' => '{price:addon.windows}',
         'pricing_unit' => 'per window (inside & out)',
         'pricing_notes' => [
-            'R50 per window, cleaned inside and out',
-            'R80 per panel for folding / stacking glass doors',
-            'R80 per panel for sliding glass doors',
+            '{price:addon.windows} per window, cleaned inside and out',
+            '{price:addon.stacking-door-panels} per panel for folding / stacking glass doors',
+            '{price:addon.sliding-door-panels} per panel for sliding glass doors',
         ],
         'cta_label' => 'Request a Quote',
         'faqs' => [
-            ['q' => 'How is window cleaning priced?', 'a' => 'R50 per window, cleaned inside and out, and R80 per glass panel for folding/stacking doors and sliding doors. For example, 12 windows and a 4-panel sliding door comes to R920. Add them as extras when you book a clean online, or request a quote for a windows-only job.'],
+            ['q' => 'How is window cleaning priced?', 'a' => '{price:addon.windows} per window, cleaned inside and out, and {price:addon.sliding-door-panels} per glass panel for folding/stacking doors and sliding doors. For example, 12 windows and a 4-panel sliding door comes to {price:12*addon.windows + 4*addon.sliding-door-panels}. Add them as extras when you book a clean online, or request a quote for a windows-only job.'],
             ['q' => 'Do you clean upper-floor windows safely?', 'a' => 'Yes, accessible upper floors are cleaned with an extension pole system from the ground or an internal-access point. For properties needing rope access or scaffolding, we\'ll quote that separately with the right safety equipment.'],
             ['q' => 'Can you get rid of salt residue and hard water marks?', 'a' => 'Yes — salt residue from sea air is one of the most common issues we treat in Bloubergstrand, Big Bay and Table View, along with hard water marks and built-up grime in window tracks.'],
             ['q' => 'Do you clean window frames and tracks too, or just the glass?', 'a' => 'Both. Tracks are cleared of sand and grit before we wash the glass, and frames and sills are wiped down as standard — a clean pane in a gritty track doesn\'t actually solve the problem.'],
@@ -268,7 +268,7 @@ return [
 
     'airbnb-turnover-cleaning' => [
         'meta_title' => 'Airbnb & Short-Let Cleaning Cape Town | SpringKleaners',
-        'meta_description' => 'Fast, photo-ready turnover cleaning for Airbnb & short-let hosts in Cape Town\'s Northern Suburbs. From R900 per turnover, weekend changeovers. Book online.',
+        'meta_description' => 'Fast, photo-ready turnover cleaning for Airbnb & short-let hosts in Cape Town\'s Northern Suburbs. From {price:airbnb-turnover-cleaning} per turnover, weekend changeovers. Book online.',
         'label' => 'Airbnb & Short-Let Turnover Cleaning',
         'h1_line1' => 'Airbnb & Short-Let',
         'h1_line2' => 'Turnover Cleaning',
@@ -289,7 +289,7 @@ return [
             ['q' => 'Can you turn a property around the same day a guest checks out?', 'a' => 'Yes, on weekends — we currently schedule turnovers on Saturdays and Sundays, so same-day changeovers work well for the classic Friday-in/Sunday-out weekend pattern.'],
             ['q' => 'What if something is damaged or missing after a guest checks out?', 'a' => 'We do a quick check during every turnover and report anything damaged, missing, or left behind, so you can follow up with the guest or platform before the next booking arrives.'],
             ['q' => 'Do you supply fresh linen, or do we?', 'a' => 'We strip, launder-ready and remake with whatever linen and towels you supply on-site. If you\'d like us to help coordinate a linen rotation, ask us when booking.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'From R900 per turnover for a studio or 1-bedroom unit, plus R100 for each additional bedroom. Larger short-lets are quoted the same way as our other bedroom-based services.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'From {price:airbnb-turnover-cleaning} per turnover for a studio or 1-bedroom unit, plus {price:airbnb-turnover-cleaning.bedroom} for each additional bedroom. Larger short-lets are quoted the same way as our other bedroom-based services.'],
         ],
     ],
 
@@ -431,7 +431,7 @@ return [
 
     'move-in-cleaning' => [
         'meta_title' => 'Move-In Cleaning Cape Town | Northern Suburbs | SpringKleaners',
-        'meta_description' => 'Move-in cleaning for new homes across Cape Town\'s Northern Suburbs. A fresh-start sanitising clean before you unpack, from R1,800. Book online.',
+        'meta_description' => 'Move-in cleaning for new homes across Cape Town\'s Northern Suburbs. A fresh-start sanitising clean before you unpack, from {price:move-in-cleaning}. Book online.',
         'label' => 'Move-In Cleaning',
         'h1_line1' => 'Move-In Cleaning',
         'h1_line2' => 'in Cape Town\'s Northern Suburbs',
@@ -452,7 +452,7 @@ return [
             ['q' => 'How is this different from your End-of-Tenancy clean?', 'a' => 'End-of-Tenancy is built for the person leaving — a letting-agent-standard clean tied to a deposit or handover checklist. Move-In Cleaning is for the person arriving — a fresh-start sanitising clean with no checklist or deposit process involved, focused on making a new space feel genuinely clean before you unpack.'],
             ['q' => 'Can you clean before we get the keys?', 'a' => 'We need access to the property to clean it, so this is usually scheduled for the day you get keys or shortly after — coordinate timing with your agent or the seller and we\'ll fit around it.'],
             ['q' => 'Do you clean empty properties or ones still being moved into?', 'a' => 'Empty or mostly-empty properties work best, since we can reach every cupboard, corner and surface without navigating boxes. If it\'s not fully empty, we\'ll work around what\'s there.'],
-            ['q' => 'What\'s the price based on?', 'a' => 'From R1,800 for 2 bedrooms and 1 bathroom, plus R120 per extra bedroom and R100 per extra bathroom — a similar pricing model to our End-of-Tenancy clean, since the scope of work is closely related.'],
+            ['q' => 'What\'s the price based on?', 'a' => 'From {price:move-in-cleaning} for 2 bedrooms and 1 bathroom, plus {price:move-in-cleaning.bedroom} per extra bedroom and {price:move-in-cleaning.bathroom} per extra bathroom — a similar pricing model to our End-of-Tenancy clean, since the scope of work is closely related.'],
         ],
     ],
 

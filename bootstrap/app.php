@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
             | Request::HEADER_X_FORWARDED_PROTO
             | Request::HEADER_X_FORWARDED_AWS_ELB);
 
+        // Fill {price:…} placeholders in FAQ/blog/meta copy with the live Admin prices.
+        $middleware->web(append: [\App\Http\Middleware\FillPrices::class]);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);

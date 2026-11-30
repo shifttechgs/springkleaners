@@ -1,12 +1,12 @@
 <p class="text-navy/80 text-[17px] leading-[1.8] font-medium mb-8">
-    End-of-tenancy cleaning in Cape Town starts from R1,800 for a 2-bedroom, 1-bathroom property, plus R120 for each extra bedroom and R150 for each extra bathroom. That's the SpringKleaners rate — other companies price differently, but the scaling logic (base rate plus per-room extras) is fairly standard across the market.
+    End-of-tenancy cleaning in Cape Town starts from {price:end-of-tenancy} for a 2-bedroom, 1-bathroom property, plus {price:end-of-tenancy.bedroom} for each extra bedroom and {price:end-of-tenancy.bathroom} for each extra bathroom. That's the SpringKleaners rate — other companies price differently, but the scaling logic (base rate plus per-room extras) is fairly standard across the market.
 </p>
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">How the price is built up</h2>
 <x-blog.checklist :items="[
-    'Base rate — R1,800 covers 2 bedrooms and 1 bathroom as standard',
-    'Extra bedrooms — +R120 each',
-    'Extra bathrooms — +R150 each',
+    'Base rate — {price:end-of-tenancy} covers 2 bedrooms and 1 bathroom as standard',
+    'Extra bedrooms — +{price:end-of-tenancy.bedroom} each',
+    'Extra bathrooms — +{price:end-of-tenancy.bathroom} each',
     'Condition — heavier grime, neglected ovens, or mould add time, confirmed at a free inspection',
     'Add-ons — interior windows, balcony/patio, or wall mark removal, priced separately',
 ]" />

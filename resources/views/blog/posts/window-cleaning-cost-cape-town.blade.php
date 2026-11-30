@@ -1,14 +1,14 @@
 <p class="text-navy/80 text-[17px] leading-[1.8] font-medium mb-8">
-    Window cleaning with us is R50 per window, inside and out, and R80 per glass panel for folding/stacking and sliding doors. That's the easy part. The harder question for anyone within a few streets of the coast is how often you actually need to book it — because sea air does more damage to glass than most people realise.
+    Window cleaning with us is {price:addon.windows} per window, inside and out, and {price:addon.sliding-door-panels} per glass panel for folding/stacking and sliding doors. That's the easy part. The harder question for anyone within a few streets of the coast is how often you actually need to book it — because sea air does more damage to glass than most people realise.
 </p>
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">How window cleaning is priced</h2>
 <x-blog.checklist :items="[
-    'Windows — R50 per window, cleaned inside and out',
-    'Folding / stacking glass doors — R80 per glass panel',
-    'Sliding glass doors — R80 per glass panel',
+    'Windows — {price:addon.windows} per window, cleaned inside and out',
+    'Folding / stacking glass doors — {price:addon.stacking-door-panels} per glass panel',
+    'Sliding glass doors — {price:addon.sliding-door-panels} per glass panel',
     'Frames, sills & tracks — cleared of sand and grit, included as standard',
-    'Example — 12 windows and a 4-panel sliding door comes to R920',
+    'Example — 12 windows and a 4-panel sliding door comes to {price:12*addon.windows + 4*addon.sliding-door-panels}',
 ]" />
 
 <x-blog.callout label="What's included as standard">
@@ -33,11 +33,11 @@
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">Working out your price</h2>
 <p class="text-muted text-[15.5px] leading-[1.85] mb-5">
-    Count your windows and the glass panels in any folding/stacking or sliding doors, then multiply: R50 per window and R80 per door panel. When you book a clean online, add them under the extras, enter how many you have, and the total updates as you go. For a windows-only job, request a quote with the same counts. Jobs that need rope access or scaffolding are quoted separately.
+    Count your windows and the glass panels in any folding/stacking or sliding doors, then multiply: {price:addon.windows} per window and {price:addon.sliding-door-panels} per door panel. When you book a clean online, add them under the extras, enter how many you have, and the total updates as you go. For a windows-only job, request a quote with the same counts. Jobs that need rope access or scaffolding are quoted separately.
 </p>
 
 <x-blog.faq :items="[
-    ['q' => 'How is window cleaning priced?', 'a' => 'R50 per window, cleaned inside and out, and R80 per glass panel for folding/stacking doors and sliding doors. For example, 12 windows and a 4-panel sliding door comes to R920. Add them as extras when you book a clean online, or request a quote for a windows-only job.'],
+    ['q' => 'How is window cleaning priced?', 'a' => '{price:addon.windows} per window, cleaned inside and out, and {price:addon.sliding-door-panels} per glass panel for folding/stacking doors and sliding doors. For example, 12 windows and a 4-panel sliding door comes to {price:12*addon.windows + 4*addon.sliding-door-panels}. Add them as extras when you book a clean online, or request a quote for a windows-only job.'],
     ['q' => 'Do you clean upper-floor windows safely?', 'a' => 'Yes, accessible upper floors are cleaned with an extension pole system from the ground or an internal-access point. For properties needing rope access or scaffolding, we\'ll quote that separately with the right safety equipment.'],
     ['q' => 'Can you get rid of salt residue and hard water marks?', 'a' => 'Yes — salt residue from sea air is one of the most common issues we treat in Bloubergstrand, Big Bay and Table View, along with hard water marks and built-up grime in window tracks.'],
     ['q' => 'Do you clean window frames and tracks too, or just the glass?', 'a' => 'Both. Tracks are cleared of sand and grit before we wash the glass, and frames and sills are wiped down as standard — a clean pane in a gritty track doesn\'t actually solve the problem.'],

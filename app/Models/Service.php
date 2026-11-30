@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Service extends Model
 {
+    /** Prices in FAQ/blog copy are cached (App\Support\Prices): a price change in Admin shows straight away. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\Prices::flush());
+        static::deleted(fn () => \App\Support\Prices::flush());
+    }
+
     protected $fillable = [
         'slug', 'name', 'tagline', 'description', 'inclusions', 'icon', 'base_price',
         'included_bedrooms', 'included_bathrooms', 'bedroom_price', 'bathroom_price',

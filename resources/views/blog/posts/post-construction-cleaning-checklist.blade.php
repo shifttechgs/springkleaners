@@ -23,7 +23,7 @@
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">Builders, contractors and developers</h2>
 <p class="text-muted text-[15.5px] leading-[1.85] mb-5">
-    We regularly work directly with contractors and developers to schedule handover cleans around project timelines, not just homeowners cleaning up after their own renovation. From R1,800 for a 2-bedroom, 1-bathroom project, scaling with size — the same transparent pricing model as our other services.
+    We regularly work directly with contractors and developers to schedule handover cleans around project timelines, not just homeowners cleaning up after their own renovation. From {price:post-construction} for a 2-bedroom, 1-bathroom project, scaling with size — the same transparent pricing model as our other services.
 </p>
 
 <x-blog.cta heading="Book your post-construction clean" text="Free inspection, itemised quote, move-in ready when we're done." />

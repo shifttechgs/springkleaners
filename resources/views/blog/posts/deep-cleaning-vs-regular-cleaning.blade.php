@@ -22,7 +22,7 @@
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">Price reflects the actual difference in scope</h2>
 <p class="text-muted text-[15.5px] leading-[1.85] mb-5">
-    Deep Cleaning starts from R1,800 for 2 bedrooms and 1 bathroom. Recurring House Cleaning starts from R650 for the same size property — not because it's a discount on the same job, but because it genuinely is a lighter job, done more often.
+    Deep Cleaning starts from {price:deep-cleaning} for 2 bedrooms and 1 bathroom. Recurring House Cleaning starts from {price:recurring-house-cleaning} for the same size property — not because it's a discount on the same job, but because it genuinely is a lighter job, done more often.
 </p>
 
 <x-blog.cta heading="Not sure which one you need?" text="Message us on WhatsApp and we'll help you decide before you book." />

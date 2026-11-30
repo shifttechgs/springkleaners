@@ -17,7 +17,7 @@
 ]" />
 
 <x-blog.callout label="Starting estimates">
-    Our deep clean starts from R1,800 for 2 bedrooms and 1 bathroom, plus R100 for each extra bedroom and R150 for each extra bathroom. Add-ons like windows or a balcony are priced separately, and you see the full breakdown before you book. Your final quote is confirmed after inspection — never guessed.
+    Our deep clean starts from {price:deep-cleaning} for 2 bedrooms and 1 bathroom, plus {price:deep-cleaning.bedroom} for each extra bedroom and {price:deep-cleaning.bathroom} for each extra bathroom. Add-ons like windows or a balcony are priced separately, and you see the full breakdown before you book. Your final quote is confirmed after inspection — never guessed.
 </x-blog.callout>
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">How to get the most accurate quote</h2>

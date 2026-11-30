@@ -1,5 +1,5 @@
 <p class="text-navy/80 text-[17px] leading-[1.8] font-medium mb-8">
-    SpringKleaners publishes a real starting price on every single service page — R1,800 for a Deep Clean, R10/m² for Office Cleaning, R250/room for Carpet Cleaning — because pricing transparency builds trust that a "request a quote" contact form never can.
+    SpringKleaners publishes a real starting price on every single service page — {price:deep-cleaning} for a Deep Clean, R10/m² for Office Cleaning, R250/room for Carpet Cleaning — because pricing transparency builds trust that a "request a quote" contact form never can.
 </p>
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">The problem with quote-gated pricing</h2>
