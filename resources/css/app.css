@@ -122,7 +122,12 @@
 .odometer { font-family: 'Plus Jakarta Sans', sans-serif; }
 
 /* Header: flat and aligned to the page grid at the top, floating glass pill once scrolled. */
-#mainNav { padding-inline: 0; transition: padding 0.4s ease; }
+/* Seasonal strip CTA: a hairline underline that draws in on hover (a solid line, not a decorative gradient). */
+.promo-cta { padding-bottom: 1px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.35s ease; }
+.promo-bar a:hover .promo-cta, .promo-bar a:focus-visible .promo-cta { background-size: 100% 1px; }
+
+/* --promo-h: height of the seasonal strip above the navbar (components/promo-banner), 0 when there isn't one. */
+#mainNav { top: var(--promo-h, 0px); padding-inline: 0; transition: padding 0.4s ease; }
 #mainNav .nav-bar {
     margin-top: 0.75rem;
     padding-inline: 1.25rem;

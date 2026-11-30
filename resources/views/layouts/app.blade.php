@@ -123,6 +123,11 @@
 </head>
 <body class="bg-white text-[#081d3a] antialiased">
 
+    {{-- Seasonal strip (config/promo_banner.php). Off on pages for existing clients and on the booking page itself. --}}
+    @unless ($__env->hasSection('no_promo_banner'))
+        @include('components.promo-banner')
+    @endunless
+
     @yield('content')
 
     <div class="mobile-bar fixed bottom-3 inset-x-3 z-50 lg:hidden flex gap-2 print:hidden" data-mobile-bar>
@@ -156,7 +161,15 @@
 
         (function () {
             var nav = document.getElementById('mainNav');
-            function sync() { if (nav) nav.classList.toggle('nav-scrolled', window.scrollY > 80); }
+            function sync() {
+                if (!nav) return;
+                // Read before writing, so the class change below doesn't force an extra layout.
+                var y = window.scrollY, promo = document.getElementById('promoBar');
+                var promoH = promo ? promo.offsetHeight : 0;
+                nav.classList.toggle('nav-scrolled', y > 80);
+                // The seasonal strip scrolls away with the page; the navbar follows it up to the top.
+                nav.style.top = promoH ? Math.max(0, promoH - y) + 'px' : '';
+            }
             window.addEventListener('scroll', sync, { passive: true });
             // First check on the first frame, not right away: reading the scroll position while the page is still
             // loading forces a full layout mid-parse (~100-200 ms of blocking on the homepage).

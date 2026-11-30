@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('no_app_shell', '1')
+@section('promo_banner_desktop_only', '1') {{-- phones get a chip in the app hero instead (app-home/top) --}}
 @section('title', 'Move-Out & Deep Cleaning Cape Town | SpringKleaners')
 @section('description', "Deep cleaning, move-out, end-of-tenancy and post-construction cleaning across Cape Town's Northern Suburbs, incl. Century City. Get an instant quote.")
 @section('content')

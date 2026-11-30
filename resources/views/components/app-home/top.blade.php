@@ -25,6 +25,19 @@
         <img src="/images/works/hero/slide-kitchen-828.avif" alt="A spotless, deep-cleaned kitchen with a navy island" fetchpriority="high"
          class="absolute inset-0 -z-10 h-full w-full object-cover opacity-40" style="object-position: 40% center;">
     </picture>
+    {{-- Seasonal note (config/promo_banner.php): on computers it's the strip above the navbar; here a chip fits the
+         app header better. --}}
+    @if ($promo = \App\Support\PromoBanner::current())
+        <a href="{{ $promo['href'] }}" class="press mb-3.5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#081d3a] py-1 pl-1 pr-1 text-[12.5px] font-semibold tracking-tight text-white">
+            @isset($promo['tag'])
+                <span class="rounded-full bg-[#f6e304] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#081d3a]">{{ $promo['tag'] }}</span>
+            @else
+                <span class="pl-2"></span>
+            @endisset
+            {{ $promo['short'] }}
+            <span class="flex h-5 w-5 items-center justify-center rounded-full bg-[#f6e304] text-[#081d3a]" aria-hidden="true"><svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span>
+        </a>
+    @endif
     <p class="mb-3 flex items-center gap-2.5 text-[13px] font-medium text-white">
         <x-stars />
         <span><b>4.9</b> on Google</span><span class="h-3.5 w-px bg-white/40"></span><span><b>500+</b> cleans done</span>
