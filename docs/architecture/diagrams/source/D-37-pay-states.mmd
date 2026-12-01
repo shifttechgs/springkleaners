@@ -1,0 +1,24 @@
+%% D-37 · Online payments — booking status with the new AwaitingPayment state (planned)
+%% Planned design. Navy states hold a slot; violet is new.
+stateDiagram-v2
+  direction LR
+  [*] --> AwaitingPayment: checkout started
+  AwaitingPayment --> Accepted: payment verified
+  AwaitingPayment --> Expired: 30 min, nothing paid
+  [*] --> Pending: request without paying (if kept)
+  Pending --> Quoted
+  Quoted --> Accepted
+  Accepted --> Quoted: price changed
+  Accepted --> Completed: job done
+  Accepted --> Cancelled: client cancels, refund per policy
+  Quoted --> Cancelled
+  Completed --> [*]
+  Expired --> [*]
+  Cancelled --> [*]
+
+  classDef holds fill:#081d3a,color:#ffffff,stroke:#081d3a
+  classDef added fill:#f3eefe,color:#3b0764,stroke:#6d28d9
+  classDef free fill:#f3f4f6,color:#374151,stroke:#8b95a5
+  class Pending, Quoted, Accepted, Completed holds
+  class AwaitingPayment, Cancelled added
+  class Expired free

@@ -1,0 +1,565 @@
+<title>Payments Flow Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<style>
+/* VOICE   work — a design review tool for the owner and the developer
+   IDEA    a flight recorder: the client's phone on the left, everything the system does on the right, in step
+   PICTURE the phone running the proposed booking + Paystack flow, next to a live trace of requests, webhooks and DB writes
+   COLOUR  white ground, SpringKleaners navy #081d3a and yellow #f6e304, status colours only for status
+   TYPE    Plus Jakarta Sans (the site's display face) + Inter + JetBrains Mono for the trace
+   LAYOUT  laptop: phone column 380px, then booking state + trace; phone: simulator first, panels below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1220);--ink:light-dark(#0d1b2f,#e6ebf3);--muted:light-dark(#5a6579,#9aa7bb);--rule:light-dark(#e2e7ef,#223049);--panel:light-dark(#f5f7fa,#101a2b);--navy:#081d3a;--yel:#f6e304;--ok:light-dark(#0f7b4a,#5fd39a);--okbg:light-dark(#e6f4ec,#0f2a1e);--amb:light-dark(#9a4a06,#f5b971);--ambbg:light-dark(#fff1db,#2e2010);--red:light-dark(#b91c1c,#ff8a8a);--redbg:light-dark(#fdecec,#341416);--vio:light-dark(#6d28d9,#c4a8ff);--viobg:light-dark(#f2edfe,#231a3d);--gry:light-dark(#4b5563,#b3bccb);--grybg:light-dark(#f1f3f6,#1b2433)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+code,.mono{font-family:"JetBrains Mono",Consolas,monospace}
+.band{padding:22px max(4vw,16px,env(safe-area-inset-right,0px)) 18px max(4vw,16px,env(safe-area-inset-left,0px))}
+.top{background:var(--navy);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:end}
+.top h1{font:800 clamp(26px,3.4vw,40px)/1.05 "Plus Jakarta Sans",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.top p{margin:0;color:#c3cfe0;max-width:70ch;font-size:15px}
+.top b{color:var(--yel);font-weight:600}
+.clock{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.clock .now{font:600 14px "JetBrains Mono",monospace;background:rgb(255 255 255/.1);padding:8px 12px;border-radius:8px;white-space:nowrap}
+.tb{border:1px solid rgb(255 255 255/.25);background:transparent;color:#fff;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:600;min-height:38px}
+.tb:hover{border-color:var(--yel)}
+.tb.y{background:var(--yel);color:var(--navy);border-color:var(--yel)}
+.grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:22px;padding-top:22px;align-items:start}
+.col{display:grid;gap:18px}
+/* phone */
+.phone{width:100%;max-width:380px;border-radius:38px;background:#0b1424;padding:12px;box-shadow:0 18px 40px rgb(8 29 58/.22);position:sticky;top:12px}
+.screen{background:#fff;color:#0d1b2f;border-radius:28px;height:700px;overflow:hidden;display:flex;flex-direction:column;position:relative;color-scheme:light}
+.sbar{display:flex;justify-content:space-between;padding:10px 22px 6px;font:600 12px Inter,sans-serif}
+.apphead{padding:4px 18px 10px;border-bottom:1px solid #edf0f5}
+.apphead small{color:#5b6779;font-size:12px}
+.apphead h2{margin:2px 0 0;font:800 19px/1.2 "Plus Jakarta Sans",sans-serif;color:#081d3a}
+.steps{display:flex;gap:4px;margin-top:10px}
+.steps i{flex:1;height:4px;border-radius:2px;background:#e3e8ef}
+.steps i.on{background:#081d3a}
+.body{flex:1;overflow:auto;padding:14px 18px 18px}
+.foot{padding:12px 18px 16px;border-top:1px solid #edf0f5;background:#fff}
+.cta{width:100%;border:0;background:#f6e304;color:#081d3a;font-weight:800;border-radius:999px;padding:14px;font-size:15px}
+.cta:disabled{opacity:.45;cursor:not-allowed}
+.ghost{width:100%;border:1px solid #d9dfe8;background:#fff;color:#081d3a;font-weight:600;border-radius:999px;padding:11px;margin-top:8px;font-size:14px}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid #e3e8ef;background:#fff;border-radius:14px;padding:11px 13px;margin-bottom:8px;color:#0d1b2f}
+.opt.sel{border-color:#081d3a;box-shadow:inset 0 0 0 1px #081d3a;background:#f7f9fc}
+.opt b{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}
+.opt span{font-size:12.5px;color:#5b6779}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f6;font-size:14px;gap:10px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:32px;height:32px;border-radius:50%;border:1px solid #d9dfe8;background:#fff;font-weight:700;color:#081d3a}
+.stepper output{min-width:22px;text-align:center;font-weight:700}
+.dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.date{border:1.5px solid #e3e8ef;background:#fff;border-radius:10px;padding:7px 4px;text-align:center;font-size:12px;color:#0d1b2f}
+.date b{display:block;font-size:15px}
+.date.sel{border-color:#081d3a;background:#081d3a;color:#fff}
+.date:disabled{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.date em{display:block;font-style:normal;font-size:10.5px;color:#9a4a06}
+.date.sel em{color:#f6e304}
+.slots{display:grid;gap:6px}
+.lines{font-size:13px;margin:6px 0 10px}
+.lines div{display:flex;justify-content:space-between;padding:3px 0;color:#3b475b;gap:10px}
+.lines .tot{border-top:1px solid #e3e8ef;margin-top:4px;padding-top:7px;font-weight:800;color:#081d3a}
+.note{font-size:12.5px;color:#5b6779;background:#f5f7fa;border-radius:10px;padding:9px 11px;margin-top:8px}
+.note.warn{background:#fff1db;color:#7c2d12}
+.note.bad{background:#fdecec;color:#7f1d1d}
+.note.good{background:#e6f4ec;color:#0b5233}
+.big{font:800 30px/1.1 "Plus Jakarta Sans",sans-serif;color:#081d3a;margin:6px 0}
+.tick{width:58px;height:58px;border-radius:50%;background:#e6f4ec;display:grid;place-items:center;margin:16px auto 8px}
+.tick.bad{background:#fdecec}
+/* payment window */
+.pw{position:absolute;inset:0;background:rgb(8 18 36/.55);display:flex;align-items:flex-end}
+.pwin{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:16px 18px 20px;color:#0d1b2f}
+.pwin .lab{display:flex;justify-content:space-between;font-size:12px;color:#5b6779;margin-bottom:6px}
+.pwin .amt{font:800 26px "Plus Jakarta Sans",sans-serif;color:#081d3a}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips span{font-size:12px;border:1px solid #d9dfe8;border-radius:99px;padding:4px 10px}
+.chips span.on{border-color:#081d3a;font-weight:700}
+.outcome{display:grid;gap:7px;margin-top:10px}
+.outcome button{border-radius:12px;padding:11px;font-weight:700;border:1px solid #d9dfe8;background:#fff;color:#081d3a;font-size:14px}
+.outcome .ok{background:#0f7b4a;color:#fff;border-color:#0f7b4a}
+/* panels */
+.panel{border:1px solid var(--rule);border-radius:14px;background:var(--bg)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.ph h3{margin:0;font:700 15px "Plus Jakarta Sans",sans-serif}
+.ph small{color:var(--muted);font-size:12.5px}
+.pb{padding:14px 16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px 18px}
+.facts div span{display:block;font-size:12px;color:var(--muted)}
+.facts div b{font:700 18px "Plus Jakarta Sans",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:6px;font:700 12px Inter,sans-serif;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.b-none{color:var(--gry);background:var(--grybg)}.b-await{color:var(--vio);background:var(--viobg)}.b-acc{color:var(--ok);background:var(--okbg)}.b-q{color:var(--amb);background:var(--ambbg)}.b-exp{color:var(--gry);background:var(--grybg)}.b-done{color:var(--ink);background:var(--panel)}.b-can{color:var(--red);background:var(--redbg)}
+.flow{display:flex;gap:0;margin-top:14px;flex-wrap:wrap;row-gap:8px}
+.flow span{font-size:12px;padding:5px 10px;border:1px solid var(--rule);margin-right:-1px;color:var(--muted);background:var(--panel)}
+.flow span:first-child{border-radius:8px 0 0 8px}.flow span:last-child{border-radius:0 8px 8px 0}
+.flow span.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.flow span.was{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--rule)}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.empty{color:var(--muted);font-size:13.5px;padding:4px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.ab{border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600;min-height:38px}
+.ab:hover:not(:disabled){border-color:var(--navy)}
+.ab:disabled{opacity:.4;cursor:not-allowed}
+.ab.adm{border-style:dashed}
+.ab small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.trace{font:12.5px/1.45 "JetBrains Mono",monospace;max-height:420px;overflow:auto;padding:6px 0}
+.ev{display:grid;grid-template-columns:52px 86px minmax(0,1fr);gap:8px;padding:5px 16px;border-bottom:1px dashed var(--rule)}
+.ev:last-child{border-bottom:0}
+.ev .t{color:var(--muted)}
+.ev .a{font-weight:600}
+.ev .x{overflow-wrap:anywhere}
+.ev.new{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:color-mix(in srgb,var(--yel) 35%,transparent)}to{background:transparent}}
+.a-browser{color:#2563eb}.a-laravel{color:light-dark(#081d3a,#9fc0ff)}.a-paystack{color:var(--vio)}.a-mysql{color:var(--amb)}.a-email{color:var(--ok)}.a-staff{color:var(--red)}.a-visitor{color:var(--gry)}
+.ev.bad .x{color:var(--red)}.ev.good .x{color:var(--ok)}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px 20px}
+.knobs label{font-size:13px;color:var(--muted);display:block}
+.knobs output{font:700 15px Inter,sans-serif;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#081d3a}
+.legend{font-size:12.5px;color:var(--muted);margin:0}
+.foot-note{color:var(--muted);font-size:12.5px;padding-bottom:28px}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.phone{position:static;margin:0 auto}.top{grid-template-columns:minmax(0,1fr)}.clock{justify-content:flex-start}}
+@media (max-width:480px){.screen{height:640px}.ev{grid-template-columns:44px minmax(0,1fr)}.ev .a{grid-column:2}.ev .x{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.ev.new{animation:none}}
+</style>
+
+<header class="band top">
+  <div>
+    <h1>Deposit or full payment at booking</h1>
+    <p>A working model of the <b>proposed</b> Paystack flow. Book on the phone, choose how to pay, then try the unhappy paths; the panels show what the server, Paystack and the database would do at each step. Nothing is charged, nothing is sent.</p>
+  </div>
+  <div class="clock" aria-label="Simulated clock">
+    <span class="now" id="now"></span>
+    <button class="tb" data-adv="10">+10 min</button>
+    <button class="tb" data-adv="30">+30 min</button>
+    <button class="tb" data-adv="1440">+1 day</button>
+    <button class="tb y" id="reset">Reset</button>
+  </div>
+</header>
+
+<main class="band grid">
+  <div class="phone" aria-label="Client's phone">
+    <div class="screen" id="screen"></div>
+  </div>
+
+  <div class="col">
+    <section class="panel" aria-labelledby="bk-h">
+      <div class="ph"><h3 id="bk-h">Booking <span class="mono" id="bk-id"></span></h3><span id="bk-badge"></span></div>
+      <div class="pb">
+        <div class="facts" id="facts"></div>
+        <div class="flow" id="flow"></div>
+        <p class="legend" id="bk-note" style="margin-top:10px"></p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="act-h">
+      <div class="ph"><h3 id="act-h">After booking</h3><small>Staff, admin and client actions. Dashed = admin only.</small></div>
+      <div class="pb acts" id="acts"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="led-h">
+      <div class="ph"><h3 id="led-h">Payments ledger</h3><small>New <code>payments</code> table</small></div>
+      <div class="pb scroll" id="ledger"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="tr-h">
+      <div class="ph"><h3 id="tr-h">System trace</h3><small>Newest at the top · <span class="a-browser">browser</span> · <span class="a-laravel">laravel</span> · <span class="a-paystack">paystack</span> · <span class="a-mysql">mysql</span> · <span class="a-email">email</span></small></div>
+      <div class="trace" id="trace" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="kn-h">
+      <div class="ph"><h3 id="kn-h">Policy settings to decide</h3><small>Owner decisions D2 and D6 · changes apply to the next checkout</small></div>
+      <div class="pb knobs">
+        <div><label for="k-pct">Deposit share <output id="o-pct"></output></label><input id="k-pct" type="range" min="10" max="100" step="5" value="30"></div>
+        <div><label for="k-min">Minimum deposit <output id="o-min"></output></label><input id="k-min" type="range" min="0" max="1000" step="50" value="300"></div>
+        <div><label for="k-hold">Checkout hold <output id="o-hold"></output></label><input id="k-hold" type="range" min="10" max="120" step="5" value="30"></div>
+        <div><label for="k-cut">Free cancellation up to <output id="o-cut"></output></label><input id="k-cut" type="range" min="0" max="96" step="12" value="48"></div>
+        <div><label><input type="checkbox" id="k-hook"> Webhook gets lost (tests the verify fallback)</label></div>
+      </div>
+    </section>
+    <p class="foot-note">Prices are the live Admin prices on springkleaners.co.za on 2 December 2026; the real build reads them from the database. Calendar bookings, names and references are sample data. Design: chapter 19 of the architecture blueprint (ADR-013).</p>
+  </div>
+</main>
+
+<script>
+{
+const SERVICES = {
+  'deep-cleaning': { name: 'Deep Cleaning', base: 1800, ib: 2, iba: 1, bed: 100, bath: 150, room: 100, fee: 50 },
+  'end-of-tenancy': { name: 'End-of-Tenancy Cleaning', base: 1800, ib: 2, iba: 1, bed: 120, bath: 150, room: 100, fee: 50 },
+  'move-in-cleaning': { name: 'Move-In Cleaning', base: 1800, ib: 2, iba: 1, bed: 120, bath: 100, room: 100, fee: 30 },
+  'post-construction': { name: 'Post Construction Cleaning', base: 1800, ib: 2, iba: 1, bed: 150, bath: 150, room: 100, fee: 50 },
+  'airbnb-turnover-cleaning': { name: 'Airbnb Turnover', base: 900, ib: 1, iba: 1, bed: 100, bath: 0, room: 0, fee: 0 },
+  'recurring-house-cleaning': { name: 'Weekly House Clean', base: 650, ib: 2, iba: 1, bed: 100, bath: 100, room: 80, fee: 0 },
+};
+const ADDONS = { windows: { label: 'Windows (inside & out)', price: 50, unit: 'window' }, balcony: { label: 'Balcony / patio', price: 150 }, garage: { label: 'Garage cleaning', price: 200 } };
+const AM = '8:00 AM – 12:00 PM', PM = '1:00 PM – 5:00 PM';
+const START = Date.UTC(2026, 11, 2, 8, 0); // Wed 2 Dec 2026 10:00 SAST (UTC+2)
+const DATES = [
+  ['2026-12-05', [AM, PM]], ['2026-12-06', [AM]], ['2026-12-12', []], ['2026-12-13', [PM]],
+  ['2026-12-16', [], 'extra day'], ['2026-12-17', [], 'extra day'], ['2026-12-18', [AM], 'extra day'], ['2026-12-19', []], ['2026-12-20', [AM]],
+];
+const STEPS = ['service', 'size', 'when', 'details', 'pay'];
+const FLOW = [['awaiting_payment', 'Awaiting payment'], ['accepted', 'Accepted'], ['quoted', 'Quoted'], ['completed', 'Completed']];
+const BADGE = { none: ['b-none', 'Not started'], awaiting_payment: ['b-await', 'Awaiting payment'], accepted: ['b-acc', 'Accepted · confirmed'], quoted: ['b-q', 'Quoted · needs approval'], expired: ['b-exp', 'Expired · slot released'], completed: ['b-done', 'Completed · invoiced'], cancelled: ['b-can', 'Cancelled'] };
+
+const $ = id => document.getElementById(id);
+const R = n => 'R' + Math.round(n).toLocaleString('en-ZA').replace(/ |\s/g, ',');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+const sast = m => new Date(START + m * 60000 + 2 * 3600000);
+const fmtTime = m => { const d = sast(m); return d.toUTCString().slice(0, 3) + ' ' + d.getUTCDate() + ' Dec ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+const dayLabel = iso => { const d = new Date(iso + 'T12:00:00Z'); return [d.toUTCString().slice(0, 3), d.getUTCDate()]; };
+const slotStartMin = (iso, slot) => (Date.parse(iso + 'T00:00:00Z') - 2 * 3600000 + (slot === AM ? 8 : 13) * 3600000 - START) / 60000;
+
+let S;
+function fresh() {
+  S = {
+    step: 'service', clock: 0, svc: 'deep-cleaning', bed: 2, bath: 1, room: 0, win: 0, balcony: false, garage: false,
+    date: '', slot: '', option: 'deposit', pw: false, phase: 'form', b: null, pay: [], log: [], newest: 0,
+    taken: Object.fromEntries(DATES.map(([d, t]) => [d, [...t]])), visitorB: null,
+  };
+  log('browser', 'GET /book · live prices loaded from Admin (services, add-ons)');
+}
+const pct = () => +$('k-pct').value, minDep = () => +$('k-min').value, hold = () => +$('k-hold').value, cut = () => +$('k-cut').value;
+
+function lines() {
+  const s = SERVICES[S.svc];
+  const L = [[s.name + ' base (' + s.ib + ' bed, ' + s.iba + ' bath)', s.base]];
+  const eb = Math.max(0, S.bed - s.ib), eba = Math.max(0, S.bath - s.iba);
+  if (eb) L.push(['Extra bedrooms × ' + eb, eb * s.bed]);
+  if (eba) L.push(['Extra bathrooms × ' + eba, eba * s.bath]);
+  if (S.room) L.push(['Extra rooms × ' + S.room, S.room * s.room]);
+  if (S.win) L.push(['Windows × ' + S.win, S.win * ADDONS.windows.price]);
+  if (S.balcony) L.push([ADDONS.balcony.label, ADDONS.balcony.price]);
+  if (S.garage) L.push([ADDONS.garage.label, ADDONS.garage.price]);
+  if (s.fee) L.push(['Service fee', s.fee]);
+  return L;
+}
+const sum = L => L.reduce((a, l) => a + l[1], 0);
+const depositFor = t => Math.min(t, Math.max(minDep(), Math.ceil(t * pct() / 1000) * 10));
+const paid = () => S.pay.filter(p => p.status === 'success' || p.status.includes('refund')).reduce((a, p) => a + p.amount - (p.refunded || 0), 0);
+const total = () => S.b ? sum(S.b.lines) : sum(lines());
+const balance = () => S.b && S.b.status === 'cancelled' ? 0 : Math.max(0, total() - paid());
+
+function log(actor, text, kind = '') { S.log.unshift({ t: S.clock, actor, text, kind, id: ++S.newest }); }
+function setStatus(st, why) {
+  const from = S.b.status; S.b.status = st;
+  if (!S.b.hist.includes(st)) S.b.hist.push(st);
+  log('mysql', `UPDATE bookings SET status = ${st}${why ? ' · ' + why : ''}` + (from ? ` (was ${from})` : ''));
+}
+const isHeld = () => S.b && S.b.status === 'awaiting_payment' && S.clock < S.b.holdUntil;
+function slotTakenBy(date, slot) {
+  if ((S.taken[date] || []).includes(slot)) return 'sample';
+  if (S.visitorB && S.visitorB.date === date && S.visitorB.slot === slot) return 'visitor';
+  if (S.b && S.b.date === date && S.b.slot === slot && ['awaiting_payment', 'accepted', 'quoted', 'completed'].includes(S.b.status) && (S.b.status !== 'awaiting_payment' || isHeld())) return 'you';
+  return null;
+}
+
+/* ---- time ---- */
+function advance(min) {
+  S.clock += min;
+  if (S.b && S.b.status === 'awaiting_payment' && S.clock >= S.b.holdUntil) {
+    log('laravel', `Hold sweep: booking #${S.b.id} held past ${fmtTime(S.b.holdUntil)} with nothing paid`);
+    setStatus('expired', 'slot released');
+    S.pay.filter(p => p.status === 'initialized').forEach(p => { p.status = 'abandoned'; log('mysql', `UPDATE payments SET status = abandoned WHERE reference = ${p.ref}`); });
+    if (!S.pw) S.phase = 'expired';
+  }
+  render();
+}
+
+/* ---- checkout ---- */
+function checkout() {
+  log('browser', `POST /book/checkout · ${S.svc}, ${S.date} ${S.slot}, payment_option=${S.option}`);
+  log('laravel', 'throttle:booking-reserve ✓ · honeypot empty ✓ · daily booking cap 0/3 ✓ · validation ✓');
+  const L = lines(), t = sum(L);
+  log('laravel', `Price from Admin catalogue, browser total ignored: ${R(t)} (${L.length} lines)`);
+  log('laravel', `Lock booking-date:${S.date} · capacity check`);
+  const who = slotTakenBy(S.date, S.slot);
+  if (who && who !== 'you') {
+    log('laravel', `409 time_taken · ${S.slot} on ${S.date} is taken`, 'bad');
+    S.phase = 'taken'; render(); return;
+  }
+  const id = S.b ? S.b.id + 1 : 1042;
+  S.b = { id, date: S.date, slot: S.slot, option: S.option, lines: L.map(l => [...l]), deposit: depositFor(t), holdUntil: S.clock + hold(), status: null, hist: [], token: null, invoice: null, conflict: false, approvedTotal: t };
+  log('mysql', `INSERT bookings #${id} · quote_items frozen (${L.length} lines), quoted_price ${R(t)}, deposit_amount ${R(S.b.deposit)}`);
+  setStatus('awaiting_payment', `hold_expires_at ${fmtTime(S.b.holdUntil)}`);
+  startCharge(S.option === 'full' ? t : S.b.deposit, S.option);
+  S.phase = 'paying'; S.pw = true; render();
+}
+function startCharge(amount, purpose) {
+  const ref = `SK-${S.b.id}-${rnd(8)}`;
+  S.pay.push({ ref, purpose, amount, status: 'initialized', channel: '', refunded: 0 });
+  log('mysql', `INSERT payments ${ref} · ${purpose} · ${R(amount)} · initialized`);
+  log('paystack', `POST /transaction/initialize · amount=${amount * 100} currency=ZAR reference=${ref} → access_code ${rnd(10).toLowerCase()}`);
+  log('browser', 'Open Paystack checkout with access_code');
+}
+// The open attempt. An abandoned row can still succeed: Paystack doesn't know our hold ended (PR-14).
+function current() { return [...S.pay].reverse().find(p => p.status === 'initialized' || p.status === 'abandoned'); }
+
+function payOk() {
+  const p = current(); if (!p) return;
+  S.pw = false; S.declined = false;
+  log('paystack', `Client pays ${R(p.amount)} by card (3-D Secure passed)`);
+  log('browser', 'Popup onSuccess (not trusted) → polling GET /book/checkout/' + p.ref + '/status');
+  if ($('k-hook').checked) {
+    log('paystack', 'Webhook charge.success … not delivered', 'bad');
+    log('laravel', 'Status poll / return URL calls GET /transaction/verify/' + p.ref + ' itself');
+  } else {
+    log('paystack', 'POST /webhooks/paystack · charge.success');
+    log('laravel', 'x-paystack-signature HMAC-SHA512 ✓ · INSERT payment_events (dedupe key new)');
+    log('laravel', 'GET /transaction/verify/' + p.ref);
+  }
+  log('paystack', `verify → status=success amount=${p.amount * 100} currency=ZAR channel=card`);
+  log('laravel', `Amount ${R(p.amount)} and currency match the payment row ✓`, 'good');
+  p.status = 'success'; p.channel = 'card •••• 4081'; p.at = S.clock;
+  log('mysql', `UPDATE payments SET status = success, paid_at = ${fmtTime(S.clock)} WHERE reference = ${p.ref}`);
+  settleBooking(p);
+  render();
+}
+function settleBooking(p) {
+  if (p.purpose === 'deposit' || p.purpose === 'full') {
+    if (S.b.status === 'expired') {
+      log('laravel', 'Payment arrived after the hold expired: re-check slot under lock');
+      if (S.visitorB && S.visitorB.date === S.b.date && S.visitorB.slot === S.b.slot) {
+        S.b.conflict = true; S.b.status = 'accepted'; S.b.hist.push('accepted');
+        log('mysql', `UPDATE bookings SET slot_conflict = 1, status = accepted · slot now held by visitor B`, 'bad');
+        log('email', 'Slot conflict alert → all admins · client told "we will call to pick a new time or refund in full"', 'bad');
+        S.phase = 'conflict'; return;
+      }
+      log('laravel', 'Slot still free → re-occupied', 'good');
+    }
+    setStatus('accepted', 'payment verified');
+    S.b.token = S.b.token || rnd(8).toLowerCase() + '-…';
+    log('mysql', 'accepted_token issued · accepted_at = now');
+    if (p.purpose === 'deposit') log('mysql', 'Mirror for old screens: deposit_paid_at = now');
+    log('email', `Booking confirmed + receipt (${R(p.amount)}) → client@example.com`);
+    log('email', `New booking alert "PAID · ${p.purpose === 'full' ? 'IN FULL' : 'deposit ' + R(p.amount)}" → bookings inbox`);
+    S.phase = 'confirmed';
+  } else {
+    log('email', `Payment receipt ${R(p.amount)} → client@example.com`);
+    if (p.purpose === 'top_up' && S.b.status === 'quoted') setStatus('accepted', 'client approved and paid the difference');
+    if (S.b.status === 'completed' && balance() === 0) log('mysql', 'Invoice ' + S.b.invoice + ' paid in full → payment_status = paid, price locked', 'good');
+    S.phase = S.b.status === 'completed' ? 'invoice' : 'confirmed';
+  }
+}
+function payDecline() {
+  const p = current(); if (!p) return;
+  log('paystack', 'Card declined by issuer (insufficient funds) · shown inside the Paystack window', 'bad');
+  log('laravel', `No change. Payment stays initialized; hold runs until ${fmtTime(S.b.holdUntil)}`);
+  S.declined = true; render();
+}
+function payClose() {
+  const p = current(); if (!p) return;
+  S.pw = false; S.declined = false;
+  log('browser', 'Client closed the payment window · status poll → awaiting');
+  S.phase = S.b.status === 'awaiting_payment' ? 'unpaid' : (S.b.status === 'completed' ? 'invoice' : 'confirmed');
+  render();
+}
+function retry() {
+  if (!isHeld()) return;
+  log('browser', 'Try again · resume the same access_code');
+  S.pw = true; S.declined = false; S.phase = 'paying'; render();
+}
+function visitorB() {
+  const d = S.b ? S.b.date : S.date, sl = S.b ? S.b.slot : S.slot;
+  if (!d || !sl) return;
+  log('visitor', `Visitor B: POST /book/checkout for ${d} ${sl}`);
+  if (slotTakenBy(d, sl) === 'you') { log('laravel', `Visitor B → 409 time_taken (held by #${S.b.id}${S.b.status === 'awaiting_payment' ? ' until ' + fmtTime(S.b.holdUntil) : ''})`, 'bad'); }
+  else if (slotTakenBy(d, sl)) { log('laravel', 'Visitor B → 409 time_taken', 'bad'); }
+  else { S.visitorB = { date: d, slot: sl }; log('laravel', 'Visitor B gets the free slot and starts paying'); log('paystack', 'Visitor B pays · their booking is accepted'); }
+  render();
+}
+
+/* ---- after booking ---- */
+function priceChange(delta) {
+  S.b.lines.push([delta > 0 ? 'Property check: extra work' : 'Property check: less work', delta]);
+  log('staff', `Staff edit quote after property check: ${delta > 0 ? '+' : '−'}${R(Math.abs(delta))} → total ${R(total())}`);
+  log('mysql', `UPDATE bookings quote_items, quoted_price ${R(total())}, quote_edited_at`);
+  if (delta > 0) {
+    setStatus('quoted', 'price rose; client must approve');
+    log('email', 'Quote link with new price → client (WhatsApp share as today)');
+  } else if (paid() > total()) {
+    log('laravel', `Paid ${R(paid())} > new total ${R(total())}: admin must refund ${R(paid() - total())}`);
+  } else {
+    log('laravel', `Deposit only: balance shrinks to ${R(balance())}, nothing to refund`, 'good');
+  }
+  render();
+}
+function approve(payNow) {
+  log('browser', `Client opens /quote/{token} and approves ${R(total())}`);
+  if (payNow) {
+    startCharge(total() - S.b.approvedTotal, 'top_up');
+    S.pw = true; S.phase = 'paying';
+  } else { setStatus('accepted', 'client approved; difference added to balance'); }
+  S.b.approvedTotal = total();
+  render();
+}
+function refund(amount, why) {
+  let left = amount;
+  for (const p of [...S.pay].reverse()) {
+    if (left <= 0) break;
+    if (!(p.status === 'success' || p.status === 'partially_refunded')) continue;
+    const can = p.amount - p.refunded; if (can <= 0) continue;
+    const r = Math.min(can, left); left -= r; p.refunded += r;
+    p.status = p.refunded >= p.amount ? 'refunded' : 'partially_refunded';
+    log('paystack', `POST /refund transaction=${p.ref} amount=${r * 100} (admin only, ${why})`);
+    log('paystack', 'refund.processed webhook · signature ✓');
+    log('mysql', `UPDATE payments ${p.ref} refunded ${R(p.refunded)} → ${p.status}`);
+  }
+  log('email', `Refund ${R(amount)} → client, and alert → all admins`);
+}
+function refundDiff() { refund(paid() - total(), 'price lowered'); render(); }
+function complete() {
+  setStatus('completed', 'job done');
+  S.b.invoice = 'INV-2026-' + S.b.id;
+  log('mysql', `invoice_number ${S.b.invoice}, invoiced_at now`);
+  log(balance() ? 'email' : 'mysql', balance() ? `Invoice ${S.b.invoice} with "Pay balance ${R(balance())}" button → client` : `Balance R0 → invoice marked paid immediately, price locked`, balance() ? '' : 'good');
+  S.phase = 'invoice'; render();
+}
+function payBalance() { log('browser', 'Client opens /invoice/{token} → Pay balance'); startCharge(balance(), 'balance'); S.pw = true; S.phase = 'paying'; render(); }
+function recordEft() {
+  const amt = balance(); const ref = 'EFT-' + S.b.id + '-' + rnd(4);
+  S.pay.push({ ref, purpose: 'balance', amount: amt, status: 'success', channel: 'EFT, recorded by staff', refunded: 0 });
+  log('staff', `Staff record EFT ${R(amt)} after checking the bank statement`);
+  log('mysql', `INSERT payments ${ref} · manual · success · recorded_by staff`);
+  log('mysql', `Invoice ${S.b.invoice} paid → payment_status = paid, price locked`, 'good');
+  render();
+}
+function cancel() {
+  const hrs = (slotStartMin(S.b.date, S.b.slot) - S.clock) / 60;
+  log('browser', `Client asks to cancel, ${Math.floor(hrs)} h before the slot`);
+  const keep = hrs >= cut() ? 0 : Math.min(paid(), S.b.deposit);
+  log('laravel', hrs >= cut() ? `≥ ${cut()} h before: full refund` : `< ${cut()} h before: keep deposit ${R(keep)}, refund the rest`);
+  setStatus('cancelled', 'slot released');
+  const back = paid() - keep;
+  if (back > 0) refund(back, 'cancellation'); else log('laravel', 'Nothing to refund');
+  S.phase = 'cancelled'; render();
+}
+
+/* ---- phone ---- */
+function phone() {
+  const s = SERVICES[S.svc];
+  const head = (title, sub, i) => `<div class="sbar"><span>${fmtTime(S.clock).slice(-5)}</span><span>springkleaners.co.za</span></div><div class="apphead"><small>${sub}</small><h2>${title}</h2>${i != null ? `<div class="steps">${STEPS.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  let h = '', f = '';
+  const est = sum(lines()), dep = depositFor(est);
+  if (S.phase === 'form') {
+    const i = STEPS.indexOf(S.step);
+    if (S.step === 'service') {
+      h = head('What needs cleaning?', 'Step 1 of 5', i) + `<div class="body">${Object.entries(SERVICES).map(([k, v]) => `<button class="opt ${S.svc === k ? 'sel' : ''}" data-svc="${k}"><b>${esc(v.name)}<span>from ${R(v.base + v.fee)}</span></b><span>${v.ib} bed, ${v.iba} bath included</span></button>`).join('')}</div>`;
+      f = `<button class="cta" data-go="size">Next</button>`;
+    } else if (S.step === 'size') {
+      const st = (k, lab, min, max) => `<div class="row"><span>${lab}</span><span class="stepper"><button data-dec="${k}" data-min="${min}" aria-label="Fewer ${lab}">−</button><output>${S[k]}</output><button data-inc="${k}" data-max="${max}" aria-label="More ${lab}">+</button></span></div>`;
+      h = head('Size & extras', s.name, i) + `<div class="body">${st('bed', 'Bedrooms', 1, 5)}${st('bath', 'Bathrooms', 1, 4)}${st('room', 'Extra rooms', 0, 4)}${st('win', 'Windows (R50 each)', 0, 30)}
+        <div class="row"><label><input type="checkbox" data-chk="balcony" ${S.balcony ? 'checked' : ''}> Balcony / patio</label><span>R150</span></div>
+        <div class="row"><label><input type="checkbox" data-chk="garage" ${S.garage ? 'checked' : ''}> Garage</label><span>R200</span></div>
+        <div class="lines">${lines().map(l => `<div><span>${esc(l[0])}</span><span>${R(l[1])}</span></div>`).join('')}<div class="tot"><span>Estimate</span><span>${R(est)}</span></div></div></div>`;
+      f = `<button class="cta" data-go="when">Next · ${R(est)}</button><button class="ghost" data-go="service">Back</button>`;
+    } else if (S.step === 'when') {
+      h = head('Pick a date & time', 'Weekends, plus 16–18 Dec', i) + `<div class="body"><div class="dates">${DATES.map(([d, , x]) => { const [w, n] = dayLabel(d); const full = [AM, PM].every(sl => slotTakenBy(d, sl)); return `<button class="date ${S.date === d ? 'sel' : ''}" data-date="${d}" ${full ? 'disabled' : ''}><span>${w}</span><b>${n}</b>${x ? `<em>${x}</em>` : full ? '<em>full</em>' : ''}</button>`; }).join('')}</div>
+        ${S.date ? `<div class="slots">${[AM, PM].map(sl => { const t = slotTakenBy(S.date, sl); return `<button class="opt ${S.slot === sl ? 'sel' : ''}" data-slot="${sl}" ${t && t !== 'you' ? 'disabled style="opacity:.45"' : ''}><b>${sl}${t && t !== 'you' ? '<span>booked</span>' : ''}</b></button>`; }).join('')}</div>` : '<p class="note">Choose a day to see the two slots.</p>'}</div>`;
+      f = `<button class="cta" data-go="details" ${S.date && S.slot ? '' : 'disabled'}>Next</button><button class="ghost" data-go="size">Back</button>`;
+    } else if (S.step === 'details') {
+      h = head('Your details', 'Sample client', i) + `<div class="body">${[['Name', 'Sample Client'], ['Phone', '082 555 0100'], ['Email', 'client@example.com'], ['Address', '12 Example Road, Table View']].map(([k, v]) => `<div class="row"><span style="color:#5b6779">${k}</span><b>${v}</b></div>`).join('')}<p class="note">Hidden honeypot field empty · rate limits apply exactly as on today's form.</p></div>`;
+      f = `<button class="cta" data-go="pay">Next · how to pay</button><button class="ghost" data-go="when">Back</button>`;
+    } else {
+      const [w, n] = dayLabel(S.date);
+      h = head('Reserve your slot', `${w} ${n} Dec · ${S.slot}`, i) + `<div class="body">
+        <button class="opt ${S.option === 'deposit' ? 'sel' : ''}" data-opt="deposit"><b>Pay a deposit<span>${R(dep)}</span></b><span>${pct()}% (min ${R(minDep())}). Balance ${R(est - dep)} after the clean, online or EFT.</span></button>
+        <button class="opt ${S.option === 'full' ? 'sel' : ''}" data-opt="full"><b>Pay in full<span>${R(est)}</span></b><span>Nothing more to pay unless the property check changes the price.</span></button>
+        <div class="lines">${lines().map(l => `<div><span>${esc(l[0])}</span><span>${R(l[1])}</span></div>`).join('')}<div class="tot"><span>Total estimate</span><span>${R(est)}</span></div></div>
+        <p class="note">Your slot is held for ${hold()} minutes while you pay. Free cancellation up to ${cut()} h before. Prefer EFT? WhatsApp us.</p></div>`;
+      f = `<button class="cta" data-act="checkout">Pay ${R(S.option === 'full' ? est : dep)} securely</button><button class="ghost" data-go="details">Back</button>`;
+    }
+  } else {
+    const msg = {
+      paying: () => ['Complete payment', `Slot held until ${fmtTime(S.b.holdUntil).slice(-5)}`, `<div class="body"><p class="note">Paystack window open.</p></div>`],
+      unpaid: () => ['Payment not finished', `#${S.b.id}`, `<div class="body"><div class="tick bad">!</div><p class="note warn">Your slot is held until <b>${fmtTime(S.b.holdUntil).slice(-5)}</b>. Finish paying to confirm it.</p></div>`, `<button class="cta" data-act="retry" ${isHeld() ? '' : 'disabled'}>Try again</button>`],
+      expired: () => ['Slot released', `#${S.b.id}`, `<div class="body"><div class="tick bad">×</div><p class="note bad">We held your slot for ${hold()} minutes but no payment came through, so it is free again. You were not charged.</p></div>`, `<button class="cta" data-act="restart">Book again</button>`],
+      taken: () => ['That slot was just taken', '409 time_taken', `<div class="body"><p class="note bad">Someone else is booking this slot. Pick another time.</p></div>`, `<button class="cta" data-act="pickagain">Pick another time</button>`],
+      confirmed: () => { const p = paid(); return [S.b.status === 'quoted' ? 'Please approve the new price' : 'Booking confirmed', `#${S.b.id} · ${dayLabel(S.b.date).join(' ')} Dec · ${S.b.slot}`, `<div class="body"><div class="tick">✓</div><p style="text-align:center;margin:0;color:#5b6779">Paid</p><p class="big" style="text-align:center">${R(p)}</p><div class="lines">${S.b.lines.map(l => `<div><span>${esc(l[0])}</span><span>${R(l[1])}</span></div>`).join('')}<div class="tot"><span>Total</span><span>${R(total())}</span></div><div><span>Balance after the clean</span><span>${R(balance())}</span></div></div>${S.b.status === 'quoted' ? `<p class="note warn">The property check changed the price to ${R(total())}. Approve it on your quote link.</p>` : `<p class="note good">Receipt sent to client@example.com.</p>`}</div>`]; },
+      conflict: () => ['Payment received', `#${S.b.id}`, `<div class="body"><div class="tick bad">!</div><p class="note warn">Your payment of ${R(paid())} came through after your slot hold ended and the slot was taken. We will call you today to pick a new time, or refund you in full.</p></div>`],
+      invoice: () => ['Invoice ' + S.b.invoice, 'Job completed', `<div class="body"><div class="lines">${S.b.lines.map(l => `<div><span>${esc(l[0])}</span><span>${R(l[1])}</span></div>`).join('')}<div class="tot"><span>Total</span><span>${R(total())}</span></div><div><span>Paid</span><span>${R(paid())}</span></div><div class="tot"><span>Balance due</span><span>${R(balance())}</span></div></div>${balance() ? '' : '<p class="note good">Paid in full. Thank you!</p>'}</div>`, balance() ? `<button class="cta" data-act="paybal">Pay balance ${R(balance())}</button>` : ''],
+      cancelled: () => ['Booking cancelled', `#${S.b.id}`, `<div class="body"><p class="note">Your slot has been released. ${S.pay.some(p => p.refunded) ? 'Refund of ' + R(S.pay.reduce((a, p) => a + p.refunded, 0)) + ' is on its way to your card (a few working days).' : 'No refund due under the cancellation policy.'}</p></div>`],
+    }[S.phase]();
+    h = head(msg[0], msg[1]) + msg[2]; f = msg[3] || '';
+  }
+  let pw = '';
+  if (S.pw) {
+    const p = current();
+    pw = `<div class="pw"><div class="pwin" role="dialog" aria-label="Simulated payment window"><div class="lab"><span>Secure payment · simulated (Paystack in production)</span><span>${p ? p.ref : ''}</span></div>
+      <div class="amt">${p ? R(p.amount) : ''}</div><div style="font-size:12.5px;color:#5b6779">SpringKleaners · ${p ? p.purpose.replace('_', '-') : ''} · client@example.com</div>
+      <div class="chips"><span class="on">Card</span><span>Instant EFT</span><span>Apple Pay</span></div>
+      <p class="note" style="margin:0">Test card •••• 4081 · no real card details are used here.</p>
+      ${S.declined ? '<p class="note bad">Declined by your bank. Try another card.</p>' : ''}
+      ${S.b && S.b.status === 'expired' ? '<p class="note warn">Simulation note: our slot hold has already ended. Paying now shows the late-payment handling.</p>' : ''}
+      <div class="outcome"><button class="ok" data-act="payok">Approve payment</button><button data-act="decline">Card declined</button><button data-act="close">Close window</button></div></div></div>`;
+  }
+  return h + (f ? `<div class="foot">${f}</div>` : '') + pw;
+}
+
+/* ---- panels ---- */
+function panels() {
+  $('now').textContent = fmtTime(S.clock) + ' SAST';
+  $('bk-id').textContent = S.b ? '#' + S.b.id : '';
+  const st = S.b ? S.b.status : 'none'; const [cls, lab] = BADGE[st] || BADGE.none;
+  $('bk-badge').innerHTML = `<span class="badge ${cls}">${lab}</span>`;
+  const t = S.b ? total() : sum(lines());
+  const facts = [['Slot', S.b ? `${dayLabel(S.b.date).join(' ')} Dec · ${S.b.slot === AM ? 'AM' : 'PM'}` : (S.date ? `${dayLabel(S.date).join(' ')} Dec` : '—')], ['Total', R(t)], ['Deposit due', R(S.b ? S.b.deposit : depositFor(t))], ['Paid', R(paid())], ['Balance', R(S.b ? balance() : t)], ['Hold', S.b && st === 'awaiting_payment' ? (isHeld() ? `${Math.max(0, S.b.holdUntil - S.clock)} min left` : 'expired') : '—']];
+  $('facts').innerHTML = facts.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  $('flow').innerHTML = FLOW.map(([k, l]) => `<span class="${st === k ? 'on' : S.b && S.b.hist.includes(k) ? 'was' : ''}">${l}</span>`).join('');
+  $('bk-note').textContent = !S.b ? 'Nothing is written to the database until the client presses Pay.' : S.b.conflict ? 'slot_conflict = 1 · admins alerted to reschedule or refund (PR-14).' : st === 'awaiting_payment' ? 'This booking holds the slot and counts towards the two-a-day capacity until the hold ends.' : st === 'expired' ? 'Expired bookings do not hold a slot. The payment row is marked abandoned.' : 'Bookings with a successful payment are never auto-expired (PR-07).';
+  const acc = S.b && ['accepted'].includes(st), q = S.b && st === 'quoted', done = st === 'completed';
+  const btn = (act, label, sub, on, adm) => `<button class="ab ${adm ? 'adm' : ''}" data-act="${act}" ${on ? '' : 'disabled'}>${label}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  $('acts').innerHTML = [
+    btn('visitorB', 'Another visitor books this slot', 'tests the hold', !!(S.b ? ['awaiting_payment', 'expired'].includes(st) : S.slot)),
+    btn('up', 'Property check +R200', 'price rises', acc),
+    btn('down', 'Property check −R150', 'price drops', acc),
+    btn('approvePay', 'Client approves, pays difference', '/quote/{token}', q),
+    btn('approveLater', 'Client approves, pays later', 'added to balance', q),
+    btn('refundDiff', `Refund overpayment${S.b && paid() > total() ? ' ' + R(paid() - total()) : ''}`, 'Paystack refund', !!(S.b && paid() > total() && st !== 'cancelled'), true),
+    btn('complete', 'Mark job done', 'raises the invoice', acc && paid() <= total()),
+    btn('paybal', 'Client pays balance online', '/invoice/{token}', done && balance() > 0),
+    btn('eft', 'Staff record EFT for balance', 'manual ledger row', done && balance() > 0),
+    btn('cancel', 'Client cancels', `free ≥ ${cut()} h before`, !!(S.b && ['accepted', 'quoted'].includes(st) && paid() > 0), true),
+  ].join('');
+  $('ledger').innerHTML = S.pay.length ? `<table><thead><tr><th>Reference</th><th>Purpose</th><th>Status</th><th>Channel</th><th class="n">Amount</th><th class="n">Refunded</th></tr></thead><tbody>${S.pay.map(p => `<tr><td class="mono" style="font-size:12px">${p.ref}</td><td>${p.purpose.replace('_', '-')}</td><td><span class="badge ${p.status === 'success' ? 'b-acc' : p.status === 'initialized' ? 'b-await' : p.status.includes('refund') ? 'b-can' : 'b-exp'}">${p.status.replace('_', ' ')}</span></td><td>${p.channel || '—'}</td><td class="n">${R(p.amount)}</td><td class="n">${p.refunded ? R(p.refunded) : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">No payments yet. A row appears as soon as checkout starts.</p>';
+  $('trace').innerHTML = S.log.map((e, i) => `<div class="ev ${e.kind} ${i < 3 && e.id > S.seen ? 'new' : ''}"><span class="t">${fmtTime(e.t).slice(-5)}</span><span class="a a-${e.actor}">${e.actor}</span><span class="x">${esc(e.text)}</span></div>`).join('');
+  S.seen = S.newest;
+}
+function render() { $('screen').innerHTML = phone(); panels(); syncKnobs(); }
+function syncKnobs() { $('o-pct').textContent = pct() + '%'; $('o-min').textContent = R(minDep()); $('o-hold').textContent = hold() + ' min'; $('o-cut').textContent = cut() + ' h'; }
+
+/* ---- events ---- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,input[type=checkbox]'); if (!t) return;
+  const d = t.dataset;
+  if (d.svc) S.svc = d.svc;
+  else if (d.go) S.step = d.go;
+  else if (d.inc) S[d.inc] = Math.min(+d.max, S[d.inc] + 1);
+  else if (d.dec) S[d.dec] = Math.max(+d.min, S[d.dec] - 1);
+  else if (d.chk) S[d.chk] = t.checked;
+  else if (d.date) { S.date = d.date; S.slot = ''; }
+  else if (d.slot) S.slot = d.slot;
+  else if (d.opt) S.option = d.opt;
+  else if (d.adv) return advance(+d.adv);
+  else if (d.act) {
+    ({ checkout, payok: payOk, decline: payDecline, close: payClose, retry, visitorB,
+      restart: () => { S.phase = 'form'; S.step = 'when'; S.slot = ''; },
+      pickagain: () => { S.phase = 'form'; S.step = 'when'; S.slot = ''; },
+      up: () => priceChange(200), down: () => priceChange(-150), approvePay: () => approve(true), approveLater: () => approve(false),
+      refundDiff, complete, paybal: payBalance, eft: recordEft, cancel })[d.act]?.();
+  } else return;
+  render();
+});
+$('reset').addEventListener('click', () => { fresh(); render(); });
+['k-pct', 'k-min', 'k-hold', 'k-cut'].forEach(id => $(id).addEventListener('input', render));
+fresh(); S.seen = S.newest; render();
+}
+</script>

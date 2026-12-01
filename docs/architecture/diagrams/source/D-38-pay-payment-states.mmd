@@ -1,0 +1,20 @@
+%% D-38 · Online payments — payment record lifecycle (planned)
+%% Planned design for the payments table.
+stateDiagram-v2
+  direction LR
+  [*] --> Initialized: transaction initialized
+  Initialized --> Success: verified charge.success
+  Initialized --> Failed: declined, verify says failed
+  Initialized --> Abandoned: hold expired, never paid
+  Success --> PartiallyRefunded: refund less than amount
+  Success --> Refunded: refund of full amount
+  PartiallyRefunded --> Refunded: further refund
+  Success --> [*]
+  Failed --> [*]
+  Abandoned --> [*]
+  Refunded --> [*]
+
+  note right of Success
+    Manual EFT and cash are also rows,
+    created by staff straight in Success.
+  end note

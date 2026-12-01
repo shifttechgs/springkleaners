@@ -23,5 +23,6 @@ The project never kept formal ADRs. This catalogue reconstructs them. Each recor
 | ADR-010 | Deploy by Hosting Pods git pull | [ACCEPTED] | [DOCUMENTED] |
 | ADR-011 | Weekend-only calendar with two fixed slots | [ACCEPTED] | [DOCUMENTED] |
 | ADR-012 | Explicit booking state machine | [PROPOSED] | Review recommendation |
+| ADR-013 | Take deposits and full payments online with Paystack | [PROPOSED] | Owner request, 2 Dec 2026 (chapter 19) |
 
 Expand a record below to read it in full.

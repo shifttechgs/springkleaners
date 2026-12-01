@@ -1,0 +1,43 @@
+%% D-34 · Online payments — checkout workflow swimlane (planned)
+%% Planned design for POST /book/checkout. Evidence for reused parts: BookingController::reserve, Booking::withDateLock.
+flowchart TB
+  subgraph C ["Client"]
+    direction TB
+    c1(["Finishes details,<br/>sees estimate"]):::start
+    c2{"Pay deposit<br/>or full?"}:::gate
+    c3["Pays in Paystack window"]:::task
+    c4(["Booking confirmed<br/>+ receipt email"]):::endok
+    c5(["Slot released,<br/>can try again"]):::endbad
+  end
+  subgraph L ["Laravel"]
+    direction TB
+    l1["Validate, rate limit,<br/>honeypot"]:::task
+    l2["Price from live catalogue,<br/>freeze lines"]:::task
+    l3{"Slot free?<br/>under date lock"}:::gate
+    l4["Booking = awaiting_payment<br/>hold 30 min"]:::task
+    l5["Initialize transaction<br/>amount in cents, our reference"]:::task
+    l6{"Webhook signed and<br/>verify says success,<br/>amount matches?"}:::gate
+    l7["Booking = accepted,<br/>payment = success"]:::task
+    l8["Hold expiry sweep"]:::task
+  end
+  subgraph P ["Paystack"]
+    direction TB
+    p1["Returns access_code"]:::ext
+    p2["Card, EFT or wallet"]:::ext
+    p3["charge.success webhook"]:::ext
+  end
+
+  c1 --> c2 --> l1 --> l2 --> l3
+  l3 -- "no · 409" --> c5
+  l3 -- "yes" --> l4 --> l5 --> p1 --> c3 --> p2 --> p3 --> l6
+  l6 -- "yes" --> l7 --> c4
+  l6 -- "no · log, ignore" --> l8
+  c3 -. "closes window or card declined" .-> l8
+  l8 -- "30 min, nothing paid" --> c5
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef gate fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef ext fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233
+  classDef endbad fill:#fdecec,stroke:#b91c1c,color:#7f1d1d

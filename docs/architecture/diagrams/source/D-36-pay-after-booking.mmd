@@ -1,0 +1,35 @@
+%% D-36 · Online payments — after booking: price changes, balance and refunds (planned)
+%% Planned design. Reuses QuoteEditorController (Accepted + price change → Quoted) and the token portals.
+sequenceDiagram
+  autonumber
+  actor S as Staff or Admin
+  participant QE as Quote editor
+  participant PS as PaymentService
+  participant DB as MySQL
+  actor C as Client
+  participant PK as Paystack
+
+  S->>QE: property check, price changes
+  alt price goes up
+    QE->>DB: status quoted, balance due rises
+    QE-->>C: quote link: approve new price
+    C->>PS: approve, pay difference now or with balance
+  else price goes down, deposit only
+    QE->>DB: balance due falls, nothing to refund
+  else price goes down, paid in full
+    S->>PS: refund difference (admin only)
+    PS->>PK: POST /refund transaction, amount
+    PK-->>PS: refund.processed webhook
+    PS->>DB: payment refunded_amount, ledger row
+  end
+  S->>DB: job done, status completed, invoice raised
+  alt balance due
+    C->>PS: Pay balance on /invoice/{token}
+    PS->>PK: initialize purpose = balance
+    PK-->>PS: charge.success webhook
+    PS->>DB: balance payment success, invoice paid
+  else paid in full
+    PS->>DB: invoice paid immediately
+  end
+  C-->>S: cancels by WhatsApp or email
+  S->>PS: refund per cancellation policy

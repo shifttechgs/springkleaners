@@ -1,0 +1,42 @@
+%% D-35 · Online payments — checkout, webhook and verification sequence (planned)
+%% Planned design. Paystack endpoints: POST /transaction/initialize, GET /transaction/verify/{reference}, webhook charge.success signed with x-paystack-signature (HMAC-SHA512 of the raw body, secret key).
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant CO as CheckoutController
+  participant PS as PaymentService
+  participant DB as MySQL
+  participant PK as Paystack
+  participant WH as Webhook controller
+  participant M as SMTP
+
+  B->>CO: POST /book/checkout details + payment_option
+  CO->>CO: throttle, honeypot, validate
+  CO->>PS: quote(details) from live prices
+  PS-->>CO: frozen lines, total, deposit
+  CO->>DB: date lock, check slot, INSERT booking awaiting_payment, hold_expires_at = now + 30 min
+  CO->>DB: INSERT payment initialized, reference SK-…
+  CO->>PK: POST /transaction/initialize amount (cents), email, reference, callback_url, metadata
+  alt Paystack error or timeout
+    CO->>DB: release hold
+    CO-->>B: 503 status payment_unavailable, WhatsApp fallback
+  end
+  PK-->>CO: access_code, authorization_url
+  CO-->>B: 200 access_code, amount, hold_expires_at
+  B->>PK: open checkout with access_code
+  PK-->>B: success callback (not trusted)
+  B->>CO: GET /book/checkout/{reference}/status (poll)
+  PK->>WH: POST /webhooks/paystack charge.success
+  WH->>WH: HMAC-SHA512 check, else 401
+  WH->>DB: INSERT payment_event, unique per event + reference
+  alt already processed
+    WH-->>PK: 200, no-op
+  end
+  WH->>PK: GET /transaction/verify/{reference}
+  WH->>PS: settle(reference, verified data)
+  PS->>PS: status success, amount and currency match expected
+  PS->>DB: payment success, booking accepted, token issued
+  Note over PS,DB: if the hold had expired and the slot was taken, flag slot_conflict and alert staff instead
+  WH-->>PK: 200
+  PS->>M: receipt to client, paid alert to staff
+  CO-->>B: status confirmed, show booking reference

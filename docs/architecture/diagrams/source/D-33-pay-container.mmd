@@ -1,0 +1,39 @@
+%% D-33 · Online payments — containers and trust boundaries (planned)
+%% Planned design. Navy = exists today. Violet dashed = new for this feature.
+flowchart TB
+  cl(["Client browser"]):::person
+  subgraph APP ["Laravel monolith"]
+    direction TB
+    bk["Booking flow<br/>hero card · phone sheet · /book"]:::now
+    co["CheckoutController<br/>POST /book/checkout<br/>GET …/return · …/status"]:::new
+    wh["PaystackWebhookController<br/>POST /webhooks/paystack<br/>signature + idempotency"]:::new
+    ps["Payments module<br/>PaymentService · PaystackClient<br/>DepositPolicy · HoldExpiry"]:::new
+    ad["Back-office<br/>payments ledger · refunds"]:::new
+    tok["Quote + invoice portals<br/>pay difference · pay balance"]:::new
+  end
+  db[("MySQL<br/>bookings + payments<br/>+ payment_events")]:::store
+  pk["Paystack API<br/>api.paystack.co"]:::ext
+  pop["Paystack checkout<br/>popup or redirect"]:::ext
+  mail["SMTP"]:::ext
+
+  cl -- "1 choose deposit or full" --> bk
+  bk -- "2 JSON" --> co
+  co -- "3 initialize · secret key" --> pk
+  co -- "hold slot, ledger row" --> db
+  cl -- "4 pays card or EFT" --> pop
+  pop -.-> pk
+  pk -- "5 charge.success · signed" --> wh
+  wh -- "6 verify transaction" --> pk
+  wh --> ps
+  co --> ps
+  ps --> db
+  ps -- "receipts, alerts" --> mail
+  ad -- "refund · admin only" --> pk
+  tok -- "initialize balance or top-up" --> pk
+
+  classDef person fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef now fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef new fill:#f3eefe,stroke:#6d28d9,stroke-dasharray:4 3,color:#3b0764
+  classDef store fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef ext fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937
+  style APP fill:#eef2f8,stroke:#081d3a

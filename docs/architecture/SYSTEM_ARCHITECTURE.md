@@ -126,7 +126,7 @@ Four lines matter, and chapter 12 covers each one:
 
 ![D-02 · Product capability map — business domains and modules](diagrams/rendered/D-02-capability-map.svg)
 
-*Figure D-02. Six business domains, 38 capabilities. White = implemented, amber = partial, dotted grey = not built and not planned in code. Evidence: `routes/web.php`, `app/Http/Controllers/**`, `config/*.php`.*
+*Figure D-02. Six business domains, 38 capabilities. White = implemented, amber = partial, blue dashed = planned (chapter 19), dotted grey = not built. Evidence: `routes/web.php`, `app/Http/Controllers/**`, `config/*.php`.*
 
 ### Module catalogue
 
@@ -159,7 +159,7 @@ Four lines matter, and chapter 12 covers each one:
 | Platform | Settings | Company, banking and review URL (admin only, banking changes alert all admins); fuel price and vehicle economy (staff) | `settings` table, Mail | Admin / Staff | [IMPLEMENTED] |
 | Platform | Audit trail | Who changed a status, price, payment or bank account | — | — | Not built |
 | Booking | Recurring schedules | `booking_type` and `frequency` columns are stored but drive nothing | — | — | [PARTIAL] |
-| Finance | Online payments | None, by decision (see ADR-007) | — | — | Not built |
+| Finance | Online payments | Paystack deposit or full payment at booking, designed in chapter 19 (ADR-013) | — | — | [PLANNED] |
 
 ## 04 — System architecture
 

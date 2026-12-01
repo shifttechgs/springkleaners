@@ -1,7 +1,7 @@
 # ADR-007 — No payment gateway; WhatsApp-first communication
 
 ## Status
-[ACCEPTED] · [DOCUMENTED] in `docs/memory.md` ("No payment gateway … don't introduce Stripe/PayPal/etc. without being asked") and `docs/instructions.md`.
+[ACCEPTED] · [DOCUMENTED] in `docs/memory.md` ("No payment gateway … don't introduce Stripe/PayPal/etc. without being asked") and `docs/instructions.md`. **Under review:** ADR-013 (proposed 2 December 2026) would supersede this for online bookings.
 
 ## Context
 Local clients expect to talk to a person and pay by EFT or cash. Card fees and gateway onboarding add cost and friction for a small operator.

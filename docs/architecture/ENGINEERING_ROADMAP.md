@@ -109,7 +109,7 @@ The target is **the same monolith, made safer and more observable**. Microservic
 |---|---|
 | More than one team or more slots per day | Model teams, slots and capacity as data; assign bookings to teams |
 | Recurring contracts become common | Real recurrence (series, generated occurrences) using the unused `frequency` column |
-| Clients ask to pay online | A payment provider behind a `PaymentGateway` interface, webhook-driven `payment_status` (revisit ADR-007) |
+| Clients ask to pay online | **Now planned:** Paystack deposit or full payment at booking, designed in chapter 19 (ADR-013) |
 | Traffic or staff count grows | Redis for cache, sessions and queues; a second web container |
 | Accounting integration needed | Export invoices and expenses to the accounting system |
 

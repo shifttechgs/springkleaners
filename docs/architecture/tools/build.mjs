@@ -37,6 +37,7 @@ const CHAPTER_FILES = [
     'INFRASTRUCTURE.md',
     'ENGINEERING_ROADMAP.md',
     'adr/README.md',
+    'features/ONLINE_PAYMENTS.md',
 ];
 
 const MERMAID_CONFIG = {

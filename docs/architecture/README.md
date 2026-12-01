@@ -25,8 +25,9 @@ This folder documents the system as it is, grounded in the code, and separates t
 | [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) | 12 Security architecture |
 | [INFRASTRUCTURE.md](INFRASTRUCTURE.md) | 13 Infrastructure · 14 DevOps |
 | [ENGINEERING_ROADMAP.md](ENGINEERING_ROADMAP.md) | 15 Non-functional · 17 Maturity · 18 Roadmap |
-| [adr/](adr/README.md) | 16 Architecture Decision Records (ADR-001 to ADR-012) |
-| [diagrams/source/](diagrams/source/) | 32 editable Mermaid diagrams, `D-01` to `D-32` |
+| [adr/](adr/README.md) | 16 Architecture Decision Records (ADR-001 to ADR-013) |
+| [features/ONLINE_PAYMENTS.md](features/ONLINE_PAYMENTS.md) | 19 Feature design: deposit or full payment at booking (Paystack), with an [interactive simulator](features/payments-simulator.html) |
+| [diagrams/source/](diagrams/source/) | 39 editable Mermaid diagrams, `D-01` to `D-39` |
 | [diagrams/rendered/](diagrams/rendered/) | The same diagrams as SVG |
 
 ## Status legend

@@ -1,0 +1,47 @@
+%% D-39 · Online payments — data model changes (planned)
+%% Planned design. New tables payments and payment_events; new columns on bookings.
+erDiagram
+  BOOKINGS ||--o{ PAYMENTS : "booking_id"
+  USERS ||--o{ PAYMENTS : "recorded_by, manual rows"
+  PAYMENTS ||--o{ PAYMENT_EVENTS : "reference, logical"
+
+  BOOKINGS {
+    bigint id PK
+    varchar status "adds awaiting_payment, cancelled"
+    varchar payment_option "deposit, full, later"
+    timestamp hold_expires_at "indexed, nullable"
+    decimal quoted_price "frozen at checkout"
+    json quote_items "lines frozen at checkout"
+    decimal deposit_amount "required deposit"
+    boolean slot_conflict "paid after hold lost"
+  }
+  PAYMENTS {
+    bigint id PK
+    bigint booking_id FK
+    varchar provider "paystack, eft, cash"
+    varchar purpose "deposit, full, balance, top_up"
+    varchar status "initialized to refunded"
+    int amount_cents
+    int refunded_cents "default 0"
+    char currency "ZAR"
+    varchar reference UK "SK-booking-random"
+    varchar access_code "nullable"
+    bigint provider_transaction_id "nullable"
+    varchar channel "card, eft, apple_pay"
+    varchar card_last4 "nullable"
+    int fees_cents "from verify"
+    timestamp paid_at
+    bigint recorded_by FK "nullable"
+    json meta
+    timestamp created_at
+  }
+  PAYMENT_EVENTS {
+    bigint id PK
+    varchar provider "paystack"
+    varchar event "charge.success, refund.processed"
+    varchar reference
+    varchar dedupe_key UK "event + id"
+    json payload
+    timestamp processed_at
+    text error "nullable"
+  }
