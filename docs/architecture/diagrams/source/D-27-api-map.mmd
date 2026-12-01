@@ -1,0 +1,68 @@
+%% D-27 · API interaction map — consumers, endpoint groups, guards
+%% Evidence: routes/web.php, php artisan route:list (95 routes)
+flowchart LR
+  subgraph CONS ["Consumers"]
+    direction TB
+    vb(["Visitor browser"]):::person
+    af(["Alpine quote flow"]):::person
+    cb(["Client with token link"]):::person
+    bot(["Search + AI crawlers"]):::person
+    stf(["Staff browser"]):::person
+    adm(["Admin browser"]):::person
+    ci(["CI job · dormant"]):::person
+    mon(["Uptime probe"]):::person
+  end
+
+  subgraph PUB ["Public HTML · 12 GET"]
+    direction TB
+    p1["/ · /about · /faq · /get-my-quote<br/>/services/{slug} · /areas · /areas/{slug}<br/>/blog · /blog/{slug} · /book<br/>/privacy-policy · /terms-of-service"]:::ep
+  end
+  subgraph JSON ["Booking JSON"]
+    direction TB
+    j1["GET /book/availability?month="]:::key
+    j2["POST /book/reserve"]:::key
+  end
+  subgraph TOK ["Token portals · UUID in path"]
+    direction TB
+    t1["GET /quote/{token}<br/>POST …/accept · …/decline"]:::key
+    t2["GET /invoice/{token}<br/>GET …/download"]:::key
+  end
+  subgraph FEED ["Discovery feeds"]
+    direction TB
+    f1["/sitemap.xml · /robots.txt · /llms.txt"]:::ep
+  end
+  subgraph LEAD ["Lead capture"]
+    direction TB
+    l1["POST /deposit-back-checklist"]:::ep
+  end
+  subgraph ADM ["Back-office · 40 auth + 18 admin-only"]
+    direction TB
+    a1["Bookings · quote editor · PDFs"]:::ep
+    a2["Invoices · payments · emails"]:::ep
+    a3["Clients · GET /admin/clients/search JSON"]:::ep
+    a4["Expenses · settings · profile"]:::ep
+    a5["Users · services · add-ons"]:::adm
+  end
+  subgraph MACH ["Machine"]
+    direction TB
+    m1["POST /deploy/migrate · X-Deploy-Token"]:::ep
+    m2["GET /up"]:::ep
+  end
+
+  vb -- "HTML" --> PUB
+  af -- "JSON + CSRF" --> JSON
+  cb -- "HTML, PDF" --> TOK
+  bot -- "XML, text" --> FEED
+  vb -- "form, PDF download" --> LEAD
+  stf -- "session cookie" --> a1
+  stf --> a2
+  stf --> a3
+  stf --> a4
+  adm -- "session + role" --> a5
+  ci -- "token header" --> m1
+  mon --> m2
+
+  classDef person fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef ep fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef key fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef adm fill:#fffbd1,stroke:#b8a800,color:#081d3a

@@ -1,0 +1,55 @@
+%% D-10 · Workflow swimlane — Job completion, invoicing and payment
+%% Evidence: Admin/BookingController::update, Admin/InvoiceController, Admin/QuoteEditorController::update, ClientInvoiceController, App/Mail/InvoiceMail, App/Mail/ThankYouMail
+flowchart TB
+  subgraph S ["Staff · back-office"]
+    direction TB
+    s0(["Deposit paid to<br/>secure the date"]):::start
+    s1["Marks deposit received"]:::task
+    s2(["Job done:<br/>sets status Completed"]):::start
+    s3{"Correction<br/>needed?"}:::gate
+    s4["Edits invoice lines"]:::task
+    s5["Emails invoice or<br/>shares link"]:::task
+    s6["Checks bank / cash,<br/>marks paid: cash or EFT"]:::task
+    s7["Sends thank-you +<br/>review QR"]:::task
+  end
+  subgraph A ["Laravel"]
+    direction TB
+    a1{"Invoice number<br/>already set?"}:::gate
+    a2["Number INV-YYYY-NNNN,<br/>token, freeze scope"]:::task
+    a3{"Paid?"}:::gate
+    a4{"Client email<br/>on file?"}:::gate
+  end
+  subgraph D ["MySQL"]
+    direction TB
+    d0[("deposit_paid_at")]:::data
+    d1[("invoice_number,<br/>invoiced_at")]:::data
+    d2[("quote_items, quoted_price,<br/>invoice_revised_at")]:::data
+    d3[("invoice_sent_at")]:::data
+    d4[("payment_status = paid,<br/>method, paid_at")]:::data
+  end
+  subgraph C ["Client"]
+    direction TB
+    c1["Opens /invoice/{token},<br/>downloads PDF"]:::task
+    c2["Pays by EFT or cash,<br/>outside the system"]:::task
+    c3(["Closed, price locked"]):::endok
+  end
+
+  s0 --> s1 --> d0
+  s2 --> a1
+  a1 -- "no" --> a2 --> d1
+  a1 -- "yes" --> d1
+  d1 --> s3
+  s3 -- "yes" --> a3
+  a3 -- "no" --> s4 --> d2 --> s5
+  a3 -- "yes · locked" --> s5
+  s3 -- "no" --> s5
+  s5 --> a4
+  a4 -- "no · error shown" --> s5
+  a4 -- "yes" --> d3 --> c1 --> c2 --> s6 --> d4 --> c3
+  d4 --> s7
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef gate fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef data fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233

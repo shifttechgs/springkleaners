@@ -1,0 +1,59 @@
+%% D-04 · C4 Level 3 — Public web boundary
+%% Evidence: routes/web.php, app/Http/Controllers/*.php, app/Http/Middleware/FillPrices.php, bootstrap/app.php
+flowchart LR
+  req(["HTTP request<br/>from proxy"]):::person
+
+  subgraph http ["Web middleware pipeline"]
+    direction TB
+    tp["TrustProxies<br/>X-Forwarded-*"]:::mw
+    csrf["CSRF check<br/>except /deploy/migrate"]:::mw
+    fp["FillPrices<br/>placeholders to live prices"]:::mw
+    tp --> csrf --> fp
+  end
+
+  subgraph txn ["Transactional controllers"]
+    direction TB
+    book["BookingController<br/>show · availability · reserve"]:::key
+    cq["ClientQuoteController<br/>show · accept · decline"]:::key
+    ci["ClientInvoiceController<br/>show · download"]:::key
+    lm["LeadMagnetController<br/>checklist PDF"]:::comp
+    dep["DeployController<br/>token-guarded migrate"]:::comp
+  end
+
+  subgraph content ["Content controllers"]
+    direction TB
+    pages["Route closures<br/>home, about, faq, sitemap,<br/>robots.txt, llms.txt"]:::comp
+    svc["ServiceController"]:::comp
+    loc["LocationController"]:::comp
+    blog["BlogController"]:::comp
+  end
+
+  subgraph sup ["Domain + support"]
+    direction TB
+    bk["Booking<br/>slots, capacity, date rules, lock"]:::dom
+    cl["Client · findOrCreateByPhone"]:::dom
+    qe["QuoteExpiry · sweep"]:::dom
+    srv["Services · QuoteFlow · Prices · PromoBanner"]:::dom
+  end
+
+  out["Mailables + DomPDF"]:::lib
+  cfg[("Config content<br/>blog, locations, service_pages,<br/>faq, open + closed dates")]:::store
+
+  req --> http
+  http -- "routes to" --> txn
+  http -- "routes to" --> content
+  book -- "sweep, then lock + check + create" --> bk
+  book -- "dedupe by phone" --> cl
+  book --> qe
+  cq -- "Quoted to Accepted or Declined" --> bk
+  txn -- "email + PDF" --> out
+  content -- "catalogue + live prices" --> srv
+  content -- "copy + rules" --> cfg
+
+  classDef person fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef mw fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef comp fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef key fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef dom fill:#f6f7f9,stroke:#5b6678,color:#111827
+  classDef store fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef lib fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937

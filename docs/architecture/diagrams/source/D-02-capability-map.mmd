@@ -1,0 +1,71 @@
+%% D-02 · Product capability map — business domains and modules
+%% Evidence: routes/web.php, app/Http/Controllers/**, config/*.php
+%% Legend: white = implemented · amber = partial · grey dotted = not built
+flowchart LR
+  subgraph ACQ ["1 · Customer acquisition"]
+    direction TB
+    a1["Marketing site + 14 service pages"]:::impl
+    a2["Area pages · 25 suburbs"]:::impl
+    a3["Guides / blog · 18 posts"]:::impl
+    a4["SEO + AI discovery<br/>sitemap · robots · llms.txt · JSON-LD"]:::impl
+    a5["Lead magnet · checklist PDF"]:::impl
+    a6["Seasonal promo banner"]:::impl
+    a7["Funnel analytics · GA4"]:::part
+    a1 ~~~ a2 ~~~ a3 ~~~ a4 ~~~ a5 ~~~ a6 ~~~ a7
+  end
+  subgraph BOOK ["2 · Booking + scheduling"]
+    direction TB
+    b1["Instant quote calculator"]:::impl
+    b2["Availability calendar"]:::impl
+    b3["Slot reservation + capacity"]:::impl
+    b4["Open / closed date rules"]:::impl
+    b5["Stale-hold expiry"]:::impl
+    b6["Admin-entered bookings"]:::impl
+    b7["Recurring schedules"]:::none
+    b1 ~~~ b2 ~~~ b3 ~~~ b4 ~~~ b5 ~~~ b6 ~~~ b7
+  end
+  subgraph SALES ["3 · Quoting + sales"]
+    direction TB
+    s1["Automatic line-item pricing"]:::impl
+    s2["Quote line editor + reschedule"]:::impl
+    s3["Scope snapshot"]:::impl
+    s4["Client quote portal"]:::impl
+    s5["Quote PDF"]:::impl
+    s6["WhatsApp hand-offs"]:::impl
+    s1 ~~~ s2 ~~~ s3 ~~~ s4 ~~~ s5 ~~~ s6
+  end
+  subgraph FIN ["4 · Billing + finance"]
+    direction TB
+    f1["Invoice numbering on completion"]:::impl
+    f2["Invoice revision + resend"]:::impl
+    f3["Deposit + payment recording"]:::impl
+    f4["Client invoice portal + PDF"]:::impl
+    f5["Expenses + fuel estimator"]:::impl
+    f6["Revenue / profit dashboard"]:::impl
+    f7["Online card payments"]:::none
+    f1 ~~~ f2 ~~~ f3 ~~~ f4 ~~~ f5 ~~~ f6 ~~~ f7
+  end
+  subgraph CRM ["5 · Customer relationship"]
+    direction TB
+    c1["Client registry · phone dedupe"]:::impl
+    c2["Booking history per client"]:::impl
+    c3["Type-ahead client search"]:::impl
+    c4["Lifecycle emails<br/>ack · confirm · thank-you + review QR"]:::impl
+    c1 ~~~ c2 ~~~ c3 ~~~ c4
+  end
+  subgraph PLAT ["6 · Platform administration"]
+    direction TB
+    p1["Login · reset · invitation"]:::impl
+    p2["Roles · admin / staff"]:::impl
+    p3["Service + add-on catalogue"]:::impl
+    p4["Live price injection"]:::impl
+    p5["Business + banking settings"]:::impl
+    p6["Notification preferences"]:::impl
+    p7["Audit trail"]:::none
+    p1 ~~~ p2 ~~~ p3 ~~~ p4 ~~~ p5 ~~~ p6 ~~~ p7
+  end
+  ACQ ~~~ BOOK ~~~ SALES ~~~ FIN ~~~ CRM ~~~ PLAT
+
+  classDef impl fill:#ffffff,stroke:#081d3a,stroke-width:1.2px,color:#081d3a
+  classDef part fill:#fff4dc,stroke:#b45309,stroke-width:1.2px,color:#7c2d12
+  classDef none fill:#f9fafb,stroke:#9ca3af,stroke-dasharray:2 3,color:#6b7280

@@ -1,0 +1,54 @@
+%% D-26 · Physical ERD — Identity and framework tables
+%% Evidence: migrations 0001_01_01_000000_create_users_table, 0001_01_01_000001_create_cache_table, 0001_01_01_000002_create_jobs_table, add_role_to_users_table, change_default_role_to_staff, add_invitation_fields_to_users_table, add_notify_new_bookings_to_users_table
+erDiagram
+  USERS ||--o{ USERS : "invited_by, null on delete"
+  USERS ||--o{ SESSIONS : "user_id, logical"
+
+  USERS {
+    bigint id PK
+    varchar name
+    varchar email UK
+    varchar role "admin or staff, default staff"
+    boolean notify_new_bookings "default false"
+    timestamp email_verified_at "nullable"
+    varchar password "bcrypt, null while invited"
+    varchar remember_token "nullable"
+    timestamp invited_at "nullable"
+    bigint invited_by FK "nullable"
+    timestamp created_at
+    timestamp updated_at
+  }
+  PASSWORD_RESET_TOKENS {
+    varchar email PK
+    varchar token "hashed"
+    timestamp created_at
+  }
+  SESSIONS {
+    varchar id PK
+    bigint user_id "indexed, nullable"
+    varchar ip_address
+    text user_agent
+    longtext payload
+    int last_activity "indexed"
+  }
+  CACHE {
+    varchar key PK
+    mediumtext value
+    int expiration
+  }
+  CACHE_LOCKS {
+    varchar key PK "booking-date:Y-m-d"
+    varchar owner
+    int expiration
+  }
+  JOBS {
+    bigint id PK
+    varchar queue "indexed, unused today"
+    longtext payload
+    int attempts
+  }
+  FAILED_JOBS {
+    bigint id PK
+    varchar uuid UK
+    longtext exception
+  }

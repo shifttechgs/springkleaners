@@ -1,0 +1,64 @@
+%% D-07 · Domain relationships and candidate bounded contexts
+%% Evidence: app/Models/*.php relations, app/Support/*.php
+flowchart LR
+  subgraph CAT ["Catalogue + pricing"]
+    direction TB
+    S["Service"]:::ent
+    A["ServiceAddon"]:::ent
+    P["Price table, cached"]:::vo
+  end
+  subgraph SCH ["Scheduling rules"]
+    direction TB
+    SL["Slot rules<br/>2 slots a day, Sat + Sun,<br/>open and closed dates"]:::vo
+    LK["Per-date lock"]:::vo
+  end
+  subgraph JOB ["Job lifecycle · Booking aggregate"]
+    direction TB
+    B["Booking<br/>request, quote, job, invoice"]:::agg
+    Q["Quote lines · JSON"]:::vo
+    SN["Service snapshot · JSON"]:::vo
+    IV["Invoice fields"]:::vo
+    PY["Deposit + payment fields"]:::vo
+  end
+  subgraph CRM ["Customer"]
+    direction TB
+    C["Client<br/>identity = normalised phone"]:::ent
+  end
+  subgraph FIN ["Cost tracking"]
+    direction TB
+    E["Expense"]:::ent
+  end
+  subgraph IAM ["Identity + access"]
+    direction TB
+    U["User · admin or staff"]:::ent
+  end
+  subgraph CFG ["Business settings"]
+    direction TB
+    ST["Setting · key/value<br/>company, banking, fuel"]:::ent
+  end
+  subgraph MKT ["Marketing content"]
+    direction TB
+    CT["Config content<br/>blog, locations, pages, faq"]:::vo
+    LD["LeadMagnetDownload"]:::ent
+  end
+
+  C -- "has many" --> B
+  B -- "slug, no FK" --> S
+  B -- "add-on keys in JSON" --> A
+  B -- "freezes wording" --> SN
+  B --> Q
+  B --> IV
+  B --> PY
+  B -- "validated by" --> SL
+  SL --> LK
+  E -- "optional job link" --> B
+  E -- "created_by" --> U
+  S --> P
+  A --> P
+  P -. "fills placeholders" .-> CT
+  IV -. "prints banking from" .-> ST
+
+  classDef agg fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef ent fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef vo fill:#f6f7f9,stroke:#5b6678,stroke-dasharray:3 2,color:#111827
+  style JOB fill:#fffbd1,stroke:#b8a800

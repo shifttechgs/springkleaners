@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>SpringKleaners Architecture Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+/*STYLES*/
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn" type="button" id="menu" aria-controls="rail" aria-expanded="false">Contents</button>
+  <strong>Architecture Blueprint</strong>
+</header>
+
+<nav class="rail" id="rail" aria-label="Chapters">
+  <div class="brand"><i aria-hidden="true"></i><div>SpringKleaners<small>Architecture Blueprint · SK-ARCH-001</small></div></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search the blueprint" autocomplete="off" aria-label="Search the blueprint">
+    <div class="results" id="results" hidden></div>
+  </div>
+  <ol class="toc" id="toc"><li><a href="#top"><span>·</span>Cover</a></li><!--TOC--></ol>
+  <div class="railfoot">
+    <button class="btn" type="button" id="theme">Dark mode</button>
+    <button class="btn" type="button" id="expand">Expand all</button>
+  </div>
+</nav>
+
+<main id="top">
+  <section class="cover">
+    <div class="cover-in">
+      <p class="kicker">SpringKleaners Platform · current-state baseline</p>
+      <h1>System Architecture &amp; Engineering Blueprint</h1>
+      <p class="sub">How the booking, quoting, invoicing and back-office platform is built today, where it is strong, where it is exposed, and how it should evolve. Every current-state claim is traced to the code at commit <code>b1d19fc</code>.</p>
+
+      <ol class="route" aria-label="The booking lifecycle the platform is built around">
+        <li><b>Request</b><span>Visitor holds a slot</span><code>POST /book/reserve</code></li>
+        <li><b>Quote</b><span>Staff price the job</span><code>send-quote</code></li>
+        <li><b>Accept</b><span>Client agrees online</span><code>/quote/{token}</code></li>
+        <li><b>Clean</b><span>Team does the job</span><code>status = completed</code></li>
+        <li><b>Invoice</b><span>Numbered, emailed</span><code>INV-YYYY-NNNN</code></li>
+        <li><b>Paid</b><span>EFT or cash, locked</span><code>mark-paid</code></li>
+      </ol>
+
+      <dl class="meta">
+        <div><dt>Document</dt><dd>SK-ARCH-001 · v1.0</dd></div>
+        <div><dt>Date</dt><dd>2 December 2026</dd></div>
+        <div><dt>Baseline</dt><dd>main @ b1d19fc</dd></div>
+        <div><dt>Status</dt><dd>Current state, reviewed</dd></div>
+        <div><dt>Classification</dt><dd>Internal</dd></div>
+      </dl>
+      <div class="figs">
+        <div><strong>95</strong><span>HTTP routes</span></div>
+        <div><strong>8</strong><span>business tables</span></div>
+        <div><strong>199</strong><span>tests passing</span></div>
+        <div><strong>6</strong><span>booking states</span></div>
+        <div><strong>{{FIGCOUNT}}</strong><span>diagrams</span></div>
+        <div><strong>12</strong><span>decision records</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="legend" aria-label="How to read this document">
+      <h2>How to read this document</h2>
+      <div>
+        <p><b>Implementation status</b> on every capability and control:</p>
+        <p class="chips"><span class="st st-impl">Implemented</span><span class="st st-part">Partial</span><span class="st st-plan">Planned</span><span class="st st-rec">Recommended</span><span class="st st-unv">Unverified</span></p>
+        <p><b>Risk</b> on findings: <span class="st st-rh">High risk</span> <span class="st st-rm">Medium risk</span> <span class="st st-rl">Low risk</span></p>
+        <p><b>Maturity</b> on a 1–5 scale: <span class="lvl" data-l="3"><i></i><i></i><i></i><i></i><i></i><b>3</b></span> = Established.</p>
+      </div>
+      <div>
+        <p><b>Diagrams</b> use C4 for structure, UML for sequences and states, swimlanes for workflows and crow's foot for data. Yellow = people. Navy = this system. Dashed grey = external or unverified. Amber = manual or partial. Violet dashed = recommended, not built.</p>
+        <p>Select <b>Enlarge</b> under any figure to inspect it. Chapters 01–14 describe what exists; recommendations are confined to the clearly marked tables and to chapters 15–18.</p>
+      </div>
+    </section>
+<!--BODY-->
+  </div>
+</main>
+<footer class="end">SK-ARCH-001 · SpringKleaners System Architecture &amp; Engineering Blueprint · built {{BUILT}} from <code>docs/architecture</code>. Markdown is the source of truth; rebuild with <code>node docs/architecture/tools/build.mjs</code>.</footer>
+
+<dialog id="lb" aria-label="Enlarged diagram">
+  <div class="lb-bar"><strong id="lb-t"></strong>
+    <button class="btn" type="button" data-z="-1" aria-label="Zoom out">−</button>
+    <button class="btn" type="button" data-z="0">Fit</button>
+    <button class="btn" type="button" data-z="1" aria-label="Zoom in">+</button>
+    <button class="btn" type="button" id="lb-x">Close</button></div>
+  <div class="lb-view" id="lb-v"></div>
+</dialog>
+
+<script>
+{
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme');
+  const setTheme = t => { root.dataset.theme = t; themeBtn.textContent = t === 'dark' ? 'Light mode' : 'Dark mode'; try { localStorage.setItem('sk-arch-theme', t); } catch (e) {} };
+  let saved = null; try { saved = localStorage.getItem('sk-arch-theme'); } catch (e) {}
+  const initial = root.dataset.theme || saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  setTheme(initial);
+  themeBtn.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  const exp = document.getElementById('expand');
+  exp.addEventListener('click', () => {
+    const all = [...document.querySelectorAll('main details')];
+    const open = all.some(d => !d.open);
+    all.forEach(d => (d.open = open));
+    exp.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+
+  const menu = document.getElementById('menu');
+  menu.addEventListener('click', () => { const o = document.body.classList.toggle('nav-open'); menu.setAttribute('aria-expanded', o); });
+  document.getElementById('rail').addEventListener('click', e => { if (e.target.closest('a')) { document.body.classList.remove('nav-open'); menu.setAttribute('aria-expanded', 'false'); } });
+
+  const toc = document.getElementById('toc');
+  const links = [...document.querySelectorAll('#toc a')];
+  // Keep the active entry visible by scrolling the list itself; scrollIntoView would also scroll the page.
+  const reveal = a => { const t = a.offsetTop - toc.offsetTop, b = t + a.offsetHeight; if (t < toc.scrollTop) toc.scrollTop = t - 8; else if (b > toc.scrollTop + toc.clientHeight) toc.scrollTop = b - toc.clientHeight + 8; };
+  const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) { links.forEach(a => a.classList.remove('on')); const a = byId.get(en.target.id); if (a) { a.classList.add('on'); reveal(a); } } });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('.chapter, main#top').forEach(s => spy.observe(s));
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const index = [];
+  document.querySelectorAll('.chapter').forEach(ch => {
+    const chTitle = ch.querySelector('h2').textContent;
+    let cur = { id: ch.id, title: chTitle, text: '' };
+    index.push(cur);
+    [...ch.children].forEach(el => {
+      if (el.tagName === 'H3') { cur = { id: el.id, title: chTitle + ' › ' + el.textContent, text: '' }; index.push(cur); }
+      else if (!el.classList.contains('fig')) cur.text += ' ' + el.textContent;
+    });
+  });
+  index.forEach(i => (i.text = i.text.replace(/\s+/g, ' ')));
+  const q = document.getElementById('q'), res = document.getElementById('results');
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    if (term.length < 2) { res.hidden = true; return; }
+    const hits = index.filter(i => i.title.toLowerCase().includes(term) || i.text.toLowerCase().includes(term)).slice(0, 10);
+    res.hidden = false;
+    if (!hits.length) { res.innerHTML = '<p>No matches. Try a class name, table or route.</p>'; return; }
+    const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig');
+    res.innerHTML = hits.map(h => {
+      const p = h.text.toLowerCase().indexOf(term);
+      const snip = p < 0 ? h.text.slice(0, 110) : (p > 40 ? '…' : '') + h.text.slice(Math.max(0, p - 40), p + 80) + '…';
+      return `<a href="#${esc(h.id)}"><b>${esc(h.title)}</b><span>${esc(snip).replace(re, m => '<mark>' + m + '</mark>')}</span></a>`;
+    }).join('');
+  });
+  res.addEventListener('click', e => { if (e.target.closest('a')) { res.hidden = true; } });
+  q.addEventListener('keydown', e => { if (e.key === 'Escape') { q.value = ''; res.hidden = true; } if (e.key === 'Enter') { const a = res.querySelector('a'); if (a) { a.click(); location.hash = a.getAttribute('href'); } } });
+
+  const lb = document.getElementById('lb'), lbv = document.getElementById('lb-v'), lbt = document.getElementById('lb-t');
+  let scale = 1, base = 0;
+  const apply = () => { const s = lbv.querySelector('svg'); if (s) s.style.width = Math.round(base * scale) + 'px'; };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.zoom'); if (!b) return;
+    const fig = document.getElementById('fig-' + b.dataset.fig);
+    const svg = fig.querySelector('svg').cloneNode(true);
+    lbv.innerHTML = ''; lbv.appendChild(svg);
+    lbt.textContent = fig.querySelector('.fid').textContent + ' · ' + fig.querySelector('.ft').textContent;
+    const vb = (svg.getAttribute('viewBox') || '0 0 1000 600').split(/[\s,]+/).map(Number);
+    lb.showModal();
+    base = Math.min(lbv.clientWidth - 48, (lbv.clientHeight - 48) * vb[2] / vb[3]);
+    base = Math.max(base, Math.min(vb[2], lbv.clientWidth - 48));
+    scale = 1; apply();
+  });
+  lb.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { const z = +b.dataset.z; scale = z === 0 ? 1 : Math.min(4, Math.max(.4, scale * (z > 0 ? 1.25 : .8))); apply(); }));
+  document.getElementById('lb-x').addEventListener('click', () => lb.close());
+  lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+}
+</script>
+</body>
+</html>

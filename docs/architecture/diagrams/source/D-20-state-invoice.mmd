@@ -1,0 +1,22 @@
+%% D-20 · State machine — Invoice and payment lifecycle (columns on bookings)
+%% Evidence: Booking::isInvoiced, isPriceLocked, invoiceNeedsResend; Admin/InvoiceController; Admin/QuoteEditorController::lockedRedirect
+stateDiagram-v2
+  direction LR
+  [*] --> NotInvoiced
+  NotInvoiced --> Unpaid: status set to Completed, invoice_number issued
+
+  state "Invoiced" as inv {
+    direction LR
+    Unpaid --> Unpaid: lines corrected, invoice_revised_at set
+    Unpaid --> Paid: staff marks paid, cash or EFT
+    state "Resend needed?" as rs
+    Unpaid --> rs: revised after last send
+    rs --> Unpaid: invoice emailed, invoice_sent_at set
+  }
+  Paid --> [*]: price locked, quote editor refuses edits
+
+  state "Deposit track · independent" as dep {
+    direction LR
+    NoDeposit --> DepositRequested: deposit_amount set on quote
+    DepositRequested --> DepositReceived: deposit_paid_at set
+  }

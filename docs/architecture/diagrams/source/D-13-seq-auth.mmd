@@ -1,0 +1,38 @@
+%% D-13 · Sequence — Back-office sign-in and authorisation
+%% Evidence: app/Http/Controllers/Admin/AuthController.php, routes/web.php (throttle:5,1, auth, admin), app/Http/Middleware/EnsureUserIsAdmin.php, config/session.php
+sequenceDiagram
+  autonumber
+  actor U as Staff or Admin
+  participant R as Rate limiter
+  participant AC as AuthController
+  participant G as Session guard
+  participant DB as MySQL
+  participant AM as auth + admin middleware
+  participant C as Admin controller
+
+  U->>R: POST /admin/login email, password, remember
+  alt more than 5 tries in a minute
+    R-->>U: 429 Too Many Requests
+  end
+  R->>AC: login()
+  AC->>AC: validate email + password present
+  AC->>G: Auth::attempt(credentials, remember)
+  G->>DB: SELECT user by email
+  G->>G: bcrypt verify (pending invitees have no password)
+  alt bad credentials
+    AC-->>U: back with generic error
+  else success
+    AC->>G: session()->regenerate()
+    G->>DB: write session row (database driver)
+    AC-->>U: 302 to intended page or dashboard
+  end
+  U->>AM: GET /admin/users (session cookie)
+  AM->>DB: load session + user
+  alt no session
+    AM-->>U: 302 to /admin/login
+  else role is staff on an admin-only route
+    AM-->>U: 403
+  else allowed
+    AM->>C: handle request
+    C-->>U: 200 page
+  end

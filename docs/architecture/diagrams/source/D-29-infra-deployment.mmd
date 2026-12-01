@@ -1,0 +1,47 @@
+%% D-29 · Deployment topology — verified vs. needs operational confirmation
+%% Evidence: bootstrap/app.php (trustProxies), app/Providers/AppServiceProvider.php, .github/workflows/deploy.yml, docs/deployment.md, owner-confirmed deploy procedure (2026-09-02, 2026-11-24)
+flowchart LR
+  subgraph DEV ["Developer workstation · Windows"]
+    direction TB
+    wamp["WAMP · PHP + MySQL"]:::node
+    vite["Node · Vite build<br/>Playwright e2e"]:::node
+  end
+
+  subgraph GH ["GitHub"]
+    direction TB
+    repo["Repository · main branch"]:::node
+    act["Actions: FTP deploy workflow<br/>failing since 2026-07 · not in path"]:::dead
+  end
+
+  dns["DNS · springkleaners.co.za"]:::unv
+
+  subgraph HP ["Hosting Pods"]
+    direction TB
+    px["Reverse proxy · TLS"]:::unv
+    subgraph POD ["Application container · /app"]
+      direction TB
+      php["PHP runtime + web server"]:::unv
+      app["Laravel 12 code, vendor/, public/build"]:::node
+      envf[".env · production secrets"]:::node
+      cron["Cron → schedule:run"]:::unv
+    end
+    mysql[("MySQL · location and backups unverified")]:::unv
+  end
+
+  smtp["SMTP provider"]:::unv
+  ors["OpenRouteService"]:::ext
+
+  wamp -- "git push" --> repo
+  repo -- "auto git pull over SSH deploy key, read-only" --> app
+  repo -. "on push" .-> act
+  dns --> px --> php --> app
+  app --> mysql
+  app --> smtp
+  app --> ors
+  cron -.-> app
+
+  classDef node fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef unv fill:#f9fafb,stroke:#6b7280,stroke-dasharray:4 3,color:#374151
+  classDef dead fill:#fdecec,stroke:#b91c1c,stroke-dasharray:2 3,color:#7f1d1d
+  classDef ext fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937
+  style POD fill:#eef2f8,stroke:#081d3a

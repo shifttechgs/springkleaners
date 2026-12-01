@@ -1,0 +1,42 @@
+%% D-03 · C4 Level 2 — Containers
+%% Evidence: bootstrap/app.php, config/database.php, config/cache.php, config/session.php, config/mail.php, vite.config.js, routes/console.php
+flowchart TB
+  browser(["<b>Web browser</b><br/>Visitors, clients, staff, admins"]):::person
+
+  subgraph host ["Hosting Pods container · /app"]
+    direction TB
+    proxy["<b>Reverse proxy</b><br/>TLS termination, provider-managed<br/>forwards X-Forwarded-*"]:::infra
+    subgraph laravel ["Laravel 12 monolith"]
+      direction LR
+      web["<b>Public web</b><br/>Blade, Tailwind v4, Alpine.js<br/>marketing pages, booking JSON,<br/>token portals, SEO feeds"]:::core
+      adm["<b>Back-office</b><br/>Blade, Alpine.js<br/>session-authenticated CRUD,<br/>PDFs, email actions"]:::core
+      dom["<b>Domain + support layer</b><br/>Eloquent models, enums,<br/>App/Support services"]:::core
+      cli["<b>Console + scheduler</b><br/>artisan commands<br/>daily stale-quote expiry"]:::core
+    end
+    assets["<b>Static assets</b><br/>public/build from Vite,<br/>AVIF images, OG images"]:::store
+  end
+
+  db[("<b>MySQL</b><br/>business data, sessions,<br/>cache, cache locks")]:::store
+  smtp["<b>SMTP server</b>"]:::ext
+  ors["<b>OpenRouteService</b>"]:::ext
+  cdn["<b>Google Fonts · jsDelivr · GA4</b>"]:::ext
+
+  browser -- "HTTPS" --> proxy
+  proxy -- "HTTP, internal" --> web
+  proxy -- "HTTP, internal" --> adm
+  proxy -- "files" --> assets
+  web -- "calls" --> dom
+  adm -- "calls" --> dom
+  cli -- "calls" --> dom
+  dom -- "PDO / SQL" --> db
+  laravel -- "SMTP, sent in-request" --> smtp
+  adm -- "HTTPS, 12 s timeout" --> ors
+  browser -. "fonts, scripts, events" .-> cdn
+
+  classDef person fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef core fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef infra fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef store fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef ext fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937
+  style host fill:#f7f8fa,stroke:#9aa5b5,stroke-dasharray:6 4
+  style laravel fill:#eef2f8,stroke:#081d3a

@@ -1,0 +1,49 @@
+%% D-12 · Sequence — Reserve a slot (POST /book/reserve)
+%% Evidence: app/Http/Controllers/BookingController.php::reserve, app/Models/Booking.php (withDateLock, takenSlots), app/Models/Client.php
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant MW as Web middleware
+  participant BC as BookingController
+  participant QE as QuoteExpiry
+  participant LK as Cache lock
+  participant DB as MySQL
+  participant M as SMTP
+
+  B->>MW: POST /book/reserve (JSON, CSRF token)
+  MW->>BC: reserve(request)
+  BC->>QE: sweep()
+  QE->>DB: UPDATE stale pending/quoted to expired
+  BC->>BC: validate fields, slot in TIME_SLOTS
+  alt validation fails
+    BC-->>B: 422 errors
+  end
+  BC->>BC: normaliseAddonSelection, photo_consent cast
+  alt closed date
+    BC-->>B: 422 status closed + message
+  else past or not a bookable day
+    BC-->>B: 422 status invalid_day
+  end
+  BC->>LK: lock booking-date:Y-m-d (lease 15 s, wait up to 10 s)
+  alt lock not acquired
+    BC-->>B: 409 status time_taken
+  end
+  LK->>DB: COUNT occupying bookings on date
+  LK->>DB: SELECT times on date, map to slots
+  alt count ≥ 2 or both slots taken
+    LK-->>BC: full
+    BC->>DB: scan up to 120 days for next free date
+    BC-->>B: 409 status full + next_available
+  else chosen slot taken
+    BC-->>B: 409 status time_taken
+  else slot free
+    LK->>DB: SELECT client by phone_normalized
+    LK->>DB: INSERT client if none
+    LK->>DB: INSERT booking status pending
+    LK-->>BC: booking, lock released
+  end
+  BC->>M: NewBookingAlertMail to official inbox
+  Note right of M: failure logged CRITICAL, request continues
+  BC->>M: alert copies + subscribed users, one by one
+  BC->>M: BookingRequestReceivedMail to client
+  BC-->>B: 200 status ok

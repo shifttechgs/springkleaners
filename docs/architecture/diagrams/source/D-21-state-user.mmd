@@ -1,0 +1,16 @@
+%% D-21 · State machine — Back-office user account
+%% Evidence: app/Models/User.php (isPending), Admin/UserController, Admin/InvitationController, migrations add_invitation_fields_to_users_table
+stateDiagram-v2
+  direction LR
+  [*] --> Invited: admin adds user, password null
+  Invited --> Invited: admin resends invite, new 7-day link
+  Invited --> Active: invitee sets password via signed link
+  Invited --> [*]: admin cancels invite
+  Active --> Active: role changed, password changed or reset
+  Active --> [*]: admin removes user
+
+  note right of Active
+    Guards: an admin cannot delete themself,
+    cannot delete the last admin, and cannot
+    demote themself if they are the last admin.
+  end note

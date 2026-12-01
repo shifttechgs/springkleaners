@@ -1,0 +1,51 @@
+%% D-25 · Physical ERD — Catalogue, settings and marketing
+%% Evidence: migrations create_services_table, add_bookable_to_services_table, add_scope_details_to_services_table, create_service_addons_table, add_per_unit_window_addons, create_settings_table, widen_settings_value_column, create_lead_magnet_downloads_table
+erDiagram
+  SERVICES {
+    bigint id PK
+    varchar slug UK
+    varchar name
+    varchar tagline "nullable"
+    text description "nullable"
+    json inclusions "nullable"
+    varchar icon "nullable"
+    decimal base_price "10,2"
+    int included_bedrooms "unsigned"
+    int included_bathrooms "unsigned"
+    decimal bedroom_price "10,2"
+    decimal bathroom_price "10,2"
+    decimal extra_room_price "10,2"
+    decimal service_fee "10,2"
+    int avg_hours "unsigned"
+    varchar unit_label "nullable"
+    int sort_order "unsigned"
+    boolean bookable "default true"
+    timestamp created_at
+    timestamp updated_at
+  }
+  SERVICE_ADDONS {
+    bigint id PK
+    varchar key UK
+    varchar label
+    decimal price "10,2"
+    varchar unit_label "null means flat price"
+    varchar description "nullable"
+    int sort_order "unsigned"
+    timestamp created_at
+    timestamp updated_at
+  }
+  SETTINGS {
+    bigint id PK
+    varchar key UK
+    text value "nullable"
+    timestamp created_at
+    timestamp updated_at
+  }
+  LEAD_MAGNET_DOWNLOADS {
+    bigint id PK
+    varchar lead_magnet "default deposit-back-checklist"
+    varchar name
+    varchar email
+    timestamp created_at
+    timestamp updated_at
+  }

@@ -1,0 +1,54 @@
+%% D-09 · Workflow swimlane — Quote, client decision and confirmation
+%% Evidence: Admin/BookingController::sendQuote, Admin/QuoteEditorController, ClientQuoteController, App/Support/QuoteExpiry, resources/views/admin/bookings/show.blade.php
+flowchart TB
+  subgraph S ["Staff · back-office"]
+    direction TB
+    s1(["Opens Pending booking"]):::start
+    s2{"Automatic lines<br/>right?"}:::gate
+    s3["Edits lines, deposit,<br/>date or slot"]:::task
+    s4["Generates quote:<br/>price + optional deposit"]:::task
+    s5["Shares quote link<br/>on WhatsApp"]:::task
+    s6["Sends confirmation<br/>email or WhatsApp"]:::task
+  end
+  subgraph A ["Laravel"]
+    direction TB
+    a1{"Deposit ≤ total and<br/>not yet invoiced?"}:::gate
+    a2["Freeze scope snapshot,<br/>issue UUID token"]:::task
+    a3{"Status still<br/>Quoted?"}:::gate
+    a4["Daily + on-request sweep:<br/>no answer after 5 days"]:::task
+  end
+  subgraph D ["MySQL"]
+    direction TB
+    d1[("status = quoted,<br/>quote_sent_at = now")]:::data
+    d2[("status = accepted,<br/>accepted_at = now")]:::data
+    d3[("status = declined")]:::data
+    d4[("status = expired,<br/>slot released")]:::data
+  end
+  subgraph C ["Client"]
+    direction TB
+    c1["Opens /quote/{token}"]:::task
+    c2{"Decision"}:::gate
+    c3(["Confirmed job"]):::endok
+    c4(["Declined · may<br/>WhatsApp for a new quote"]):::endbad
+  end
+
+  s1 --> s2
+  s2 -- "no" --> s3 --> s4
+  s2 -- "yes" --> s4
+  s4 --> a1
+  a1 -- "no · validation error" --> s4
+  a1 -- "yes" --> a2 --> d1 --> s5 --> c1 --> c2
+  c2 -- "accept" --> a3
+  c2 -- "decline" --> a3
+  a3 -- "accept" --> d2 --> s6 --> c3
+  a3 -- "decline" --> d3 --> c4
+  a3 -. "not Quoted · no change" .-> c1
+  d1 -. "5 days, no decision" .-> a4 --> d4
+  d2 -. "staff changes price<br/>back to quoted" .-> d1
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef gate fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef data fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233
+  classDef endbad fill:#fdecec,stroke:#b91c1c,color:#7f1d1d

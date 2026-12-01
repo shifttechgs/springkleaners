@@ -1,0 +1,47 @@
+%% D-11 · Workflow swimlane — Staff onboarding by invitation
+%% Evidence: Admin/UserController (store, resendInvite, destroy), Admin/InvitationController, routes/web.php (signed middleware)
+flowchart TB
+  subgraph AD ["Admin"]
+    direction TB
+    a1(["Adds user: name,<br/>email, role"]):::start
+    a2["Resends invite"]:::task
+    a3["Cancels invite"]:::task
+  end
+  subgraph LV ["Laravel"]
+    direction TB
+    l1{"Email unique?"}:::gate
+    l2["Create user,<br/>password = null"]:::task
+    l3["Signed URL,<br/>expires in 7 days"]:::task
+    l4{"Mail sent?"}:::gate
+    l5{"Signature valid<br/>and unexpired?"}:::gate
+    l6{"Still pending?"}:::gate
+    l7{"Password ≥ 10 chars<br/>and confirmed?"}:::gate
+    l8["Hash password,<br/>log user in"]:::task
+  end
+  subgraph IN ["Invitee"]
+    direction TB
+    i1["Opens invite link"]:::task
+    i2["Chooses password"]:::task
+    i3(["Lands on dashboard"]):::endok
+    i4(["403 · asks for a new link"]):::endbad
+    i5(["Sent to login"]):::endbad
+  end
+
+  a1 --> l1
+  l1 -- "no · validation error" --> a1
+  l1 -- "yes" --> l2 --> l3 --> l4
+  l4 -- "no · told to resend" --> a2 --> l3
+  l4 -- "yes" --> i1 --> l5
+  l5 -- "no" --> i4
+  l5 -- "yes" --> l6
+  l6 -- "no · already used" --> i5
+  l6 -- "yes" --> i2 --> l7
+  l7 -- "no" --> i2
+  l7 -- "yes" --> l8 --> i3
+  a3 -. "deletes pending user" .-> l2
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef gate fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233
+  classDef endbad fill:#fdecec,stroke:#b91c1c,color:#7f1d1d

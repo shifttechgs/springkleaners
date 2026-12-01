@@ -1,0 +1,38 @@
+%% D-15 · Sequence — Complete job, raise and send invoice
+%% Evidence: Admin/BookingController::update, Admin/InvoiceController::sendEmail, App/Mail/InvoiceMail, ClientInvoiceController::download
+sequenceDiagram
+  autonumber
+  actor S as Staff
+  participant BC as Admin BookingController
+  participant IC as InvoiceController
+  participant DB as MySQL
+  participant M as SMTP
+  actor C as Client
+  participant CI as ClientInvoiceController
+  participant PDF as DomPDF
+
+  S->>BC: PATCH /admin/bookings/{id} status completed
+  BC->>BC: validate status is a known value
+  alt no invoice number yet
+    BC->>BC: INV-{year}-{id padded to 4}, token if missing
+    BC->>DB: freeze scope snapshot if absent
+  end
+  alt reopening from declined or expired
+    BC->>DB: check slot still free, else error
+  end
+  BC->>DB: UPDATE booking
+  BC-->>S: back, "Booking updated"
+  S->>IC: POST /admin/invoices/{id}/send-email
+  IC->>DB: load client
+  alt client has no email
+    IC-->>S: error "no email on file"
+  end
+  IC->>M: InvoiceMail to client (synchronous)
+  Note over IC,M: an SMTP exception here is not caught
+  IC->>DB: UPDATE invoice_sent_at
+  IC-->>S: back, "Invoice emailed"
+  M-->>C: invoice email with portal link
+  C->>CI: GET /invoice/{token}/download
+  CI->>DB: booking by token, must have invoice_number
+  CI->>PDF: render pdf.invoice (A4)
+  PDF-->>C: SpringKleaners-INV-….pdf

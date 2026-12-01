@@ -1,0 +1,56 @@
+%% D-08 · Workflow swimlane — Online booking request
+%% Evidence: resources/views/partials/quote-flow-script.blade.php, app/Http/Controllers/BookingController.php (availability, reserve), app/Models/Booking.php
+flowchart TB
+  subgraph L1 ["Visitor"]
+    direction TB
+    v1(["Chooses service,<br/>rooms, add-ons"]):::start
+    v2["Picks date + slot,<br/>enters contact details"]:::task
+    v9(["Sees confirmation<br/>screen"]):::endok
+    vx(["Sees error and<br/>picks again"]):::endbad
+  end
+  subgraph L2 ["Browser · Alpine quoteFlow"]
+    direction TB
+    b1["Computes estimate<br/>from live prices"]:::task
+    b2["GET /book/availability<br/>marks full, closed, open days"]:::task
+    b3["POST /book/reserve"]:::task
+  end
+  subgraph L3 ["Laravel · BookingController"]
+    direction TB
+    l1{"Payload valid?"}:::gate
+    l2["Sweep stale holds"]:::task
+    l3{"Closed, past or<br/>non-bookable day?"}:::gate
+    l4["Acquire per-date lock<br/>15 s lease, wait 10 s"]:::task
+    l5{"Day full or<br/>slot taken?"}:::gate
+    l6["Alert official inbox,<br/>copies, subscribed users"]:::task
+    l7["Acknowledge client"]:::task
+  end
+  subgraph L4 ["MySQL"]
+    direction TB
+    d1[("Count occupying<br/>bookings on date")]:::data
+    d2[("Find or create Client<br/>by normalised phone")]:::data
+    d3[("Insert Booking<br/>status = pending")]:::data
+  end
+  subgraph L5 ["SMTP"]
+    direction TB
+    m1["NewBookingAlertMail"]:::ext
+    m2["BookingRequestReceivedMail"]:::ext
+  end
+
+  v1 --> b1 --> b2 --> v2 --> b3 --> l1
+  l1 -- "no · 422 field errors" --> vx
+  l1 -- "yes" --> l2 --> l3
+  l3 -- "yes · 422 closed or invalid_day" --> vx
+  l3 -- "no" --> l4 --> d1 --> l5
+  l4 -. "lock timeout · 409 time_taken" .-> vx
+  l5 -- "yes · 409 full + next_available<br/>or 409 time_taken" --> vx
+  l5 -- "no" --> d2 --> d3 --> l6 --> m1
+  l6 --> l7 --> m2
+  l7 -- "200 ok" --> v9
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef gate fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef data fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef ext fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233
+  classDef endbad fill:#fdecec,stroke:#b91c1c,color:#7f1d1d

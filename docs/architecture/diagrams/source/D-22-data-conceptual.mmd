@@ -1,0 +1,22 @@
+%% D-22 · Conceptual data model
+%% Evidence: app/Models/*.php, database/migrations/*
+flowchart LR
+  CL["<b>Client</b><br/>a person or business<br/>we clean for"]:::ent
+  BK["<b>Booking</b><br/>one job: request, quote,<br/>schedule, invoice, payment"]:::agg
+  SV["<b>Service</b><br/>what we sell, priced<br/>by rooms"]:::ent
+  AD["<b>Add-on</b><br/>optional extra, flat<br/>or per unit"]:::ent
+  EX["<b>Expense</b><br/>money spent, optionally<br/>on one job"]:::ent
+  US["<b>User</b><br/>staff or admin who<br/>runs the business"]:::ent
+  ST["<b>Setting</b><br/>business facts:<br/>company, banking, fuel"]:::ent
+  LD["<b>Lead</b><br/>checklist download"]:::ent
+
+  CL -- "requests 0..*" --> BK
+  BK -- "is for exactly 1" --> SV
+  BK -- "includes 0..*" --> AD
+  EX -- "relates to 0..1" --> BK
+  US -- "records 0..*" --> EX
+  US -- "invites 0..*" --> US
+  BK -. "printed with" .-> ST
+
+  classDef agg fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef ent fill:#ffffff,stroke:#081d3a,color:#081d3a

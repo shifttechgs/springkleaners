@@ -1,0 +1,22 @@
+%% D-30 · Engineering delivery pipeline — current state
+%% Evidence: composer.json scripts, package.json scripts, phpunit.xml, playwright.config.js, .github/workflows/deploy.yml, git log (110 commits, single branch)
+flowchart LR
+  c1(["Change on a<br/>local branch-less main"]):::start
+  c2["php artisan test<br/>199 tests, run by hand"]:::manual
+  c3["npm run build<br/>npx playwright test, by hand"]:::manual
+  c4["git commit + push<br/>to main"]:::task
+  c5["Hosting Pods pulls main"]:::task
+  c6["composer install --no-dev<br/>migrate --force<br/>optimize:clear + optimize"]:::task
+  c7["chown to application user"]:::task
+  c8(["Live"]):::endok
+  c9["curl smoke check,<br/>by hand"]:::manual
+  x1["GitHub Actions FTP deploy<br/>fails: secrets missing"]:::dead
+
+  c1 --> c2 --> c3 --> c4 --> c5 --> c6 --> c7 --> c8 --> c9
+  c4 -. "triggers, then fails" .-> x1
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef manual fill:#fff4dc,stroke:#b45309,color:#7c2d12
+  classDef dead fill:#fdecec,stroke:#b91c1c,stroke-dasharray:2 3,color:#7f1d1d
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233

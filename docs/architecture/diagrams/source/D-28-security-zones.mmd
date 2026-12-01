@@ -1,0 +1,53 @@
+%% D-28 · Security architecture — trust zones and controls
+%% Evidence: bootstrap/app.php, routes/web.php, app/Http/Middleware/*, app/Http/Controllers/DeployController.php, config/session.php, .env.example
+flowchart LR
+  subgraph Z0 ["Zone 0 · Internet · untrusted"]
+    direction TB
+    anon(["Anonymous visitor"]):::person
+    holder(["Holder of a token link"]):::person
+    inv(["Holder of an invite link"]):::person
+    usr(["Signed-in user"]):::person
+    mach(["Automation"]):::person
+  end
+
+  edge["Edge · provider reverse proxy<br/>TLS termination<br/>TrustProxies at * · forceScheme https"]:::ctrl
+
+  subgraph Z1 ["Zone 1 · Application · Laravel"]
+    direction TB
+    pub["Public routes<br/>CSRF on POST · validation<br/>reserve: throttle, daily cap, honeypot<br/>lead form: no rate limit"]:::warn
+    tok["Token routes<br/>UUID v4 bearer · noindex · robots Disallow<br/>no expiry, no revocation"]:::warn
+    sig["Signed invite routes<br/>HMAC with APP_KEY · 7-day expiry"]:::ctrl
+    ses["Authenticated routes<br/>session guard · login throttle 5/min<br/>regenerate on login"]:::ctrl
+    rol["Admin-only routes<br/>EnsureUserIsAdmin · 403"]:::ctrl
+    dep["Deploy endpoint<br/>CSRF exempt · hash_equals on DEPLOY_TOKEN"]:::ctrl
+  end
+
+  subgraph Z2 ["Zone 2 · Data + secrets"]
+    direction TB
+    db[("MySQL · PII: names, phones,<br/>emails, addresses, access notes")]:::store
+    env["Server .env<br/>APP_KEY, DB, SMTP, ORS, DEPLOY_TOKEN"]:::store
+    logs["storage/logs<br/>error context incl. emails"]:::store
+  end
+
+  anon --> edge
+  holder --> edge
+  inv --> edge
+  usr --> edge
+  mach --> edge
+  edge --> pub
+  edge --> tok
+  edge --> sig
+  edge --> ses
+  ses --> rol
+  edge --> dep
+  pub -- "Eloquent, bound params" --> db
+  tok --> db
+  ses --> db
+  rol --> db
+  Z1 -. "reads at boot" .-> env
+  Z1 -. "writes" .-> logs
+
+  classDef person fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef ctrl fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233
+  classDef warn fill:#fff4dc,stroke:#b45309,color:#7c2d12
+  classDef store fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a

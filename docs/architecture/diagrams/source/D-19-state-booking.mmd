@@ -1,0 +1,21 @@
+%% D-19 · State machine — Booking status (BookingStatus enum)
+%% Evidence: app/Enums/BookingStatus.php, BookingController::reserve, Admin/BookingController (store, sendQuote, update), ClientQuoteController, Admin/QuoteEditorController::update, App/Support/QuoteExpiry
+%% Navy states hold a calendar slot (BookingStatus::occupyingSlot). Grey states release it.
+stateDiagram-v2
+  direction LR
+  [*] --> Pending: website reserve<br/>or admin create
+  Pending --> Quoted: staff generates quote
+  Quoted --> Accepted: client accepts
+  Quoted --> Declined: client declines
+  Accepted --> Quoted: staff changes price
+  Accepted --> Completed: staff marks done,<br/>invoice raised
+  Pending --> Expired: 5 days, no quote
+  Quoted --> Expired: 5 days, no decision
+  Completed --> [*]
+  Declined --> [*]
+  Expired --> [*]
+
+  classDef holds fill:#081d3a,color:#ffffff,stroke:#081d3a
+  classDef free fill:#f3f4f6,color:#374151,stroke:#8b95a5
+  class Pending, Quoted, Accepted, Completed holds
+  class Declined, Expired free

@@ -1,0 +1,47 @@
+%% D-23 · Logical ERD — business tables (crow's foot)
+%% Evidence: database/migrations/2026_07_03_* to 2026_11_23_*
+erDiagram
+  CLIENTS ||--o{ BOOKINGS : "places"
+  BOOKINGS ||--o{ EXPENSES : "costs"
+  USERS ||--o{ EXPENSES : "created_by"
+  USERS ||--o{ USERS : "invited_by"
+  SERVICES ||--o{ BOOKINGS : "slug, logical only"
+  SERVICE_ADDONS }o--o{ BOOKINGS : "keys in JSON, logical only"
+
+  CLIENTS {
+    bigint id PK
+    string phone_normalized UK
+  }
+  BOOKINGS {
+    bigint id PK
+    bigint client_id FK
+    string service "service slug"
+    string accepted_token UK
+    string invoice_number UK
+  }
+  EXPENSES {
+    bigint id PK
+    bigint booking_id FK
+    bigint created_by FK
+  }
+  USERS {
+    bigint id PK
+    string email UK
+    bigint invited_by FK
+  }
+  SERVICES {
+    bigint id PK
+    string slug UK
+  }
+  SERVICE_ADDONS {
+    bigint id PK
+    string key UK
+  }
+  SETTINGS {
+    bigint id PK
+    string key UK
+  }
+  LEAD_MAGNET_DOWNLOADS {
+    bigint id PK
+    string email
+  }

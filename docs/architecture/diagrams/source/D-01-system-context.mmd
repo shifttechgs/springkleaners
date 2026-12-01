@@ -1,0 +1,32 @@
+%% D-01 · C4 Level 1 — System context
+%% Evidence: routes/web.php, app/Http/Controllers/BookingController.php, app/Support/Distance.php, resources/views/layouts/app.blade.php
+flowchart TB
+  visitor(["<b>Prospective client</b><br/>Homeowner, tenant, landlord,<br/>Airbnb host, office manager"]):::person
+  client(["<b>Booked client</b><br/>Holds a quote or invoice link"]):::person
+  staff(["<b>Staff user</b><br/>Bookings, quotes, invoices,<br/>expenses"]):::person
+  admin(["<b>Admin user</b><br/>Staff rights plus users,<br/>services and prices"]):::person
+
+  sk["<b>SpringKleaners Platform</b><br/>Laravel 12 web application<br/><br/>Marketing site · instant quote · booking engine<br/>quote + invoice portal · back-office CRM and finance"]:::core
+
+  smtp["<b>SMTP mail server</b><br/>Transactional email"]:::ext
+  ors["<b>OpenRouteService API</b><br/>Geocoding + driving distance"]:::ext
+  wa["<b>WhatsApp</b><br/>wa.me links, sent by people"]:::ext
+  ga["<b>Google Analytics 4</b><br/>Page + funnel events"]:::ext
+  cdn["<b>Public CDNs</b><br/>Google Fonts, jsDelivr"]:::ext
+  gh["<b>GitHub</b><br/>Source repository"]:::ext
+
+  visitor -- "Browses, prices a clean,<br/>requests a slot · HTTPS" --> sk
+  client -- "Accepts or declines quote,<br/>downloads invoice · token URL" --> sk
+  staff -- "Runs the pipeline · session" --> sk
+  admin -- "Users + catalogue · session" --> sk
+  sk -- "Alerts, quotes, invoices · SMTP/TLS" --> smtp
+  smtp -. "Delivers" .-> client
+  sk -- "Fuel distance · HTTPS/JSON" --> ors
+  sk -. "Pre-filled chat links" .-> wa
+  visitor -. "Funnel events · JS" .-> ga
+  visitor -. "Fonts, Alpine.js" .-> cdn
+  gh -. "git pull on push to main" .-> sk
+
+  classDef person fill:#f6e304,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef core fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef ext fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937

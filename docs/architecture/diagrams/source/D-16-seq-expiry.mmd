@@ -1,0 +1,20 @@
+%% D-16 · Sequence — Stale-hold expiry (scheduled and opportunistic)
+%% Evidence: routes/console.php, app/Support/QuoteExpiry.php, config/cleaning_services.php (quote_hold_days = 5)
+sequenceDiagram
+  autonumber
+  participant CR as Host cron (unverified)
+  participant SCH as Laravel scheduler
+  participant RQ as Request paths
+  participant QE as QuoteExpiry
+  participant DB as MySQL
+
+  CR->>SCH: php artisan schedule:run, every minute
+  SCH->>QE: bookings:expire-stale-quotes, daily
+  RQ->>QE: sweep() on availability, reserve, admin dashboard, list, create, store
+  QE->>QE: cutoff = now minus quote_hold_days (5)
+  QE->>DB: SELECT pending or quoted where quote_sent_at before cutoff, or never sent and created before cutoff
+  loop each stale booking
+    QE->>DB: UPDATE status expired
+  end
+  Note over QE,DB: Expired is not an occupying status, so the slot frees immediately
+  QE-->>RQ: count expired

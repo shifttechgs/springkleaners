@@ -1,0 +1,32 @@
+%% D-18 · Sequence — Live price injection into rendered pages
+%% Evidence: app/Http/Middleware/FillPrices.php, app/Support/Prices.php, app/Models/Service.php (booted hooks)
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant FP as FillPrices middleware
+  participant V as Controller + Blade view
+  participant PR as Prices
+  participant CA as Cache store
+  participant DB as MySQL
+  actor A as Admin
+
+  B->>FP: GET /faq
+  FP->>V: next(request)
+  V-->>FP: HTML containing {price:deep-cleaning} etc.
+  alt streamed or file response, or no placeholder
+    FP-->>B: response unchanged
+  end
+  FP->>PR: fill(html)
+  PR->>CA: remember prices:live for 600 s
+  alt cache miss
+    CA->>DB: SELECT services, service_addons
+    CA->>CA: also store prices:last-known forever
+  end
+  alt database unreachable
+    PR->>CA: read prices:last-known
+  end
+  PR->>PR: evaluate "12*addon.windows + 4*addon.sliding-door-panels"
+  PR-->>FP: html with R amounts, unknown keys left in place
+  FP-->>B: 200, Content-Length removed
+  A->>DB: save a Service or ServiceAddon
+  DB-->>PR: model saved event, Prices::flush()

@@ -1,0 +1,21 @@
+%% D-31 · Engineering delivery pipeline — recommended target
+%% Recommendation only. Nothing here is implemented.
+flowchart LR
+  t1(["Short-lived branch"]):::start
+  t2["Pull request"]:::task
+  t3["CI gate · GitHub Actions<br/>composer audit · Pint<br/>PHPUnit on MySQL · Vite build"]:::rec
+  t4["Playwright smoke<br/>on a preview or staging pod"]:::rec
+  t5["Merge to main"]:::task
+  t6["Pre-deploy DB backup"]:::rec
+  t7["Hosting Pods pull + migrate + optimize"]:::task
+  t8["Automated smoke · /up, /book, /sitemap.xml"]:::rec
+  t9(["Live + uptime and error alerts"]):::endok
+  rb["Rollback: redeploy previous SHA,<br/>restore backup if a migration broke data"]:::rec
+
+  t1 --> t2 --> t3 --> t4 --> t5 --> t6 --> t7 --> t8 --> t9
+  t8 -. "fails" .-> rb
+
+  classDef start fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef task fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef rec fill:#f3eefe,stroke:#6d28d9,stroke-dasharray:4 3,color:#3b0764
+  classDef endok fill:#e6f4ec,stroke:#0f7b4a,color:#0b5233

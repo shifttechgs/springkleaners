@@ -1,0 +1,43 @@
+%% D-14 · Sequence — Generate quote, client accepts
+%% Evidence: Admin/BookingController::sendQuote, App/Support/QuotePricing::priceOverride, App/Support/ServiceSnapshot::build, ClientQuoteController::accept
+sequenceDiagram
+  autonumber
+  actor S as Staff
+  participant BC as Admin BookingController
+  participant QP as QuotePricing
+  participant SS as ServiceSnapshot
+  participant DB as MySQL
+  participant WA as WhatsApp
+  actor C as Client
+  participant CQ as ClientQuoteController
+
+  S->>BC: POST /admin/bookings/{id}/send-quote price, deposit
+  BC->>BC: validate price ≥ 0, deposit ≥ 0
+  alt booking already invoiced
+    BC-->>S: error, use Edit invoice
+  end
+  BC->>QP: priceOverride(booking, price)
+  QP->>QP: lines = custom lines or automatic lines
+  alt typed price differs from line total
+    QP-->>BC: price + lines + "Price adjustment" line
+  else matches, or lines are hand-edited
+    QP-->>BC: price = line total
+  end
+  alt deposit greater than total
+    BC-->>S: validation error
+  end
+  BC->>SS: build(booking) service + add-on wording
+  BC->>DB: UPDATE status quoted, token UUID, quote_sent_at, snapshot
+  BC-->>S: page with share actions
+  S->>WA: opens wa.me link with /quote/{token}
+  WA-->>C: message with link
+  C->>CQ: GET /quote/{token}
+  CQ->>DB: find booking by accepted_token
+  CQ-->>C: quote page, PDF, banking details
+  C->>CQ: POST /quote/{token}/accept (CSRF)
+  alt status is quoted
+    CQ->>DB: UPDATE status accepted, accepted_at
+  else any other status
+    CQ->>CQ: no change, idempotent
+  end
+  CQ-->>C: 302 back with confirmation message

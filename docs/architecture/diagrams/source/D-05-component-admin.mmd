@@ -1,0 +1,51 @@
+%% D-05 · C4 Level 3 — Back-office boundary
+%% Evidence: routes/web.php admin group, app/Http/Controllers/Admin/*.php, app/Http/Middleware/EnsureUserIsAdmin.php
+flowchart LR
+  subgraph guest ["Guest + signed routes"]
+    direction TB
+    auth["AuthController<br/>login, throttle 5 per min"]:::comp
+    pwd["Forgot + Reset password<br/>password broker, throttled"]:::comp
+    inv["InvitationController<br/>signed URL, 7-day expiry"]:::comp
+  end
+
+  subgraph authd ["auth middleware — Staff + Admin"]
+    direction TB
+    dash["DashboardController<br/>KPIs, calendar, upcoming"]:::key
+    bkc["BookingController<br/>create, status, send quote,<br/>confirmation, thank-you"]:::key
+    qec["QuoteEditorController<br/>lines, deposit, reschedule"]:::key
+    invc["InvoiceController + PDFs<br/>deposit, paid, email"]:::key
+    clc["ClientController<br/>list, show, JSON search"]:::comp
+    exc["ExpenseController<br/>CRUD, fuel suggestion"]:::comp
+    set["Settings controllers<br/>profile, password, alerts,<br/>fuel, business details"]:::comp
+  end
+
+  subgraph adminonly ["auth + admin middleware — Admin only"]
+    direction TB
+    usr["UserController<br/>invite, role, remove"]:::comp
+    svcc["Service + Add-on controllers<br/>catalogue and prices"]:::comp
+  end
+
+  subgraph sup ["Domain + support"]
+    direction TB
+    qp["QuotePricing + ServiceSnapshot<br/>lines, totals, frozen scope"]:::dom
+    bm["Eloquent models<br/>Booking, Client, Expense,<br/>Service, ServiceAddon, User"]:::dom
+    st["Setting + Company"]:::dom
+    di["Distance · OpenRouteService"]:::dom
+  end
+
+  out["Mailables · DomPDF · QR code"]:::lib
+
+  guest -- "Auth guard, password broker" --> bm
+  authd -- "pricing rules" --> qp
+  authd -- "Eloquent queries" --> bm
+  set -- "key/value" --> st
+  exc -- "suggested km" --> di
+  authd -- "email + PDF" --> out
+  adminonly -- "save flushes price cache" --> bm
+  usr -- "invitation email" --> out
+
+  classDef comp fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef key fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef dom fill:#f6f7f9,stroke:#5b6678,color:#111827
+  classDef lib fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937
+  style adminonly fill:#fffbd1,stroke:#b8a800

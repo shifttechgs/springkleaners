@@ -1,0 +1,45 @@
+%% D-32 · Future-state architecture — pragmatic evolution of the monolith
+%% Recommendation only. Solid navy = exists today. Violet dashed = recommended addition.
+flowchart TB
+  br(["Browsers"]):::person
+  subgraph HOST ["Hosting Pods"]
+    direction TB
+    px["Reverse proxy · TLS"]:::now
+    subgraph MONO ["Laravel modular monolith"]
+      direction LR
+      web["Public web"]:::now
+      adm["Back-office"]:::now
+      subgraph MODS ["Explicit modules"]
+        direction TB
+        m1["Scheduling"]:::rec
+        m2["Quoting + Billing<br/>with BookingStateMachine"]:::rec
+        m3["CRM"]:::rec
+        m4["Catalogue + Pricing"]:::rec
+      end
+      rl["Rate limiters<br/>reserve, lead form, search"]:::rec
+      au["Audit log<br/>status, price, payment, settings"]:::rec
+    end
+    wk["Queue worker<br/>mail, PDFs, ORS lookups"]:::rec
+    cr["Cron · schedule:run<br/>verified + monitored"]:::rec
+  end
+  db[("MySQL")]:::now
+  bk[("Off-site encrypted backups<br/>daily + pre-deploy")]:::rec
+  smtp["SMTP or transactional<br/>email API with webhooks"]:::now
+  obs["Error tracking + uptime"]:::rec
+
+  br --> px --> web
+  px --> adm
+  web --> MODS
+  adm --> MODS
+  MODS --> db
+  MODS -- "dispatch jobs" --> wk
+  wk --> smtp
+  db -. "dump" .-> bk
+  MONO -. "exceptions, heartbeats" .-> obs
+  cr -. "heartbeat" .-> obs
+
+  classDef person fill:#f6e304,stroke:#081d3a,color:#081d3a
+  classDef now fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef rec fill:#f3eefe,stroke:#6d28d9,stroke-dasharray:4 3,color:#3b0764
+  style MONO fill:#eef2f8,stroke:#081d3a
+  style MODS fill:#faf7ff,stroke:#6d28d9,stroke-dasharray:4 3

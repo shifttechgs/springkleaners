@@ -1,0 +1,31 @@
+%% D-06 · Module dependency graph — App\Support services and models
+%% Evidence: app/Support/*.php, app/Models/*.php (imports and static calls)
+flowchart TB
+  QF["QuoteFlow"]:::svc --> SV["Services"]:::svc
+  QF --> BK["Booking"]:::model
+  PB["PromoBanner"]:::svc --> BK
+  QE["QuoteExpiry"]:::svc --> BK
+  QP["QuotePricing"]:::svc --> SV
+  QP --> SS["ServiceSnapshot"]:::svc
+  SS --> SV
+  SV --> PR["Prices"]:::svc
+  SV --> MS["Service + ServiceAddon"]:::model
+  PR --> MS
+  MS -. "saved or deleted event flushes" .-> PR
+  CO["Company"]:::svc --> SE["Setting"]:::svc
+  DI["Distance"]:::svc --> CO
+  QR["QrCode"]:::svc --> EN["endroid/qr-code"]:::lib
+  CL["Client"]:::model --> PN["PhoneNumber"]:::svc
+  BK --> CL
+  BK --> EX["Expense"]:::model
+  BK --> ENUM["BookingStatus + PaymentStatus"]:::enum
+  SE --> DB[("settings table")]:::store
+  PR --> CA[("cache store")]:::store
+  BK -- "date lock" --> CA
+  DI --> ORS["OpenRouteService"]:::lib
+
+  classDef svc fill:#ffffff,stroke:#081d3a,color:#081d3a
+  classDef model fill:#081d3a,stroke:#081d3a,color:#ffffff
+  classDef enum fill:#e8edf5,stroke:#081d3a,color:#081d3a
+  classDef store fill:#ffffff,stroke:#081d3a,stroke-width:1.5px,color:#081d3a
+  classDef lib fill:#f3f4f6,stroke:#8b95a5,stroke-dasharray:4 3,color:#1f2937

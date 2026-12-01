@@ -1,0 +1,82 @@
+%% D-24 · Physical ERD — Job lifecycle and CRM
+%% Evidence: migrations create_bookings_table, add_quote_fields_to_bookings_table, add_invoicing_and_payments_to_bookings_table, add_service_snapshot_to_bookings_table, add_per_unit_window_addons, add_quote_items_to_bookings_table, add_invoice_revision_fields_to_bookings_table, add_photo_consent_to_bookings_table, create_clients_table, create_expenses_table
+erDiagram
+  CLIENTS ||--o{ BOOKINGS : "client_id, null on delete"
+  BOOKINGS ||--o{ EXPENSES : "booking_id, null on delete"
+
+  CLIENTS {
+    bigint id PK
+    varchar name
+    varchar phone_raw
+    varchar phone_normalized UK "27XXXXXXXXX"
+    varchar email "nullable"
+    varchar suburb "nullable"
+    text notes "nullable"
+    timestamp created_at
+    timestamp updated_at
+  }
+  BOOKINGS {
+    bigint id PK
+    bigint client_id FK "nullable"
+    varchar service "slug of services"
+    date date "indexed"
+    varchar time "slot label"
+    varchar name "contact at booking time"
+    varchar phone
+    varchar address "nullable"
+    varchar suburb "nullable"
+    varchar property_type "nullable"
+    varchar bedrooms "1 to 5+"
+    varchar bathrooms "1 to 4+"
+    varchar extra_rooms "0 to 4+"
+    varchar last_cleaned "nullable"
+    json floor_types "nullable"
+    boolean pets "default false"
+    text notes "nullable"
+    text access_instructions "nullable"
+    varchar parking "nullable"
+    boolean photo_consent "default false"
+    json addons "add-on keys"
+    json addon_quantities "key to qty"
+    json service_snapshot "frozen scope"
+    varchar booking_type "default once-off"
+    varchar frequency "nullable"
+    decimal subtotal "8,2 client estimate"
+    decimal total "8,2 client estimate"
+    varchar status "indexed, default pending"
+    decimal quoted_price "8,2"
+    json quote_items "hand-edited lines"
+    text admin_notes "nullable"
+    varchar accepted_token UK "UUID v4"
+    timestamp quote_sent_at
+    timestamp quote_edited_at
+    timestamp accepted_at
+    varchar invoice_number UK "INV-YYYY-NNNN"
+    timestamp invoiced_at
+    timestamp invoice_revised_at
+    timestamp invoice_sent_at
+    varchar payment_status "default unpaid"
+    varchar payment_method "cash or eft"
+    timestamp paid_at
+    decimal deposit_amount "10,2"
+    timestamp deposit_paid_at
+    timestamp confirmation_sent_at
+    timestamp thank_you_sent_at
+    timestamp created_at
+    timestamp updated_at
+  }
+  EXPENSES {
+    bigint id PK
+    varchar category "indexed, enum"
+    varchar description
+    decimal amount "10,2"
+    date date "indexed"
+    bigint booking_id FK "nullable"
+    varchar payee "nullable"
+    boolean is_recurring "default false"
+    varchar recurrence_note "nullable"
+    bigint created_by FK "users.id, nullable"
+    text notes "nullable"
+    timestamp created_at
+    timestamp updated_at
+  }
