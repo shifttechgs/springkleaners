@@ -129,7 +129,20 @@
         {{-- 4. Date & time from real availability --}}
         <section x-show="!done && stepKey === 'when'" x-cloak x-ref="step4" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'">
             <h2 class="font-display text-[26px] leading-tight text-[#081d3a]">When suits you?</h2>
-            <p class="mt-1 text-[13px] text-[#5b6779]">We clean on Saturdays and Sundays.</p>
+            @php
+                // Upcoming extra open days (config/open_dates.php). Once they've passed, this goes back to weekends only.
+                $extraDays = collect(\App\Models\Booking::openDates())->keys()
+                    ->map(fn ($d) => \Illuminate\Support\Carbon::parse($d))
+                    ->filter(fn ($d) => $d->gte(now()->startOfDay()) && ! \App\Models\Booking::isClosed($d))
+                    ->sort()->values();
+            @endphp
+            <p class="mt-1 text-[13px] text-[#5b6779]">
+                @if ($extraDays->isEmpty())
+                    We clean on Saturdays and Sundays.
+                @else
+                    We clean on weekends, plus {{ $extraDays->map(fn ($d) => $d->format('D j'))->join(', ', ' and ') }} {{ $extraDays->last()->format('M') }}.
+                @endif
+            </p>
             <div x-show="loadingDates" class="no-bar -mx-4 mt-4 flex gap-2 overflow-hidden px-4" aria-hidden="true">
                 <template x-for="n in 4" :key="n"><span class="h-[84px] w-[86px] flex-shrink-0 animate-pulse rounded-2xl bg-[#081d3a]/[0.07]"></span></template>
             </div>

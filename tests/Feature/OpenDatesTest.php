@@ -39,4 +39,13 @@ class OpenDatesTest extends TestCase
         $this->assertStringContainsString('2026-12-17', $this->get('/book')->getContent());
         $this->assertStringContainsString('2026-12-17', $this->get('/')->getContent());
     }
+
+    public function test_phone_sheet_mentions_the_extra_days_until_they_pass(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-01 09:00'));
+        $this->assertStringContainsString('We clean on weekends, plus Wed 16, Thu 17 and Fri 18 Dec.', $this->get('/')->getContent());
+
+        $this->travelTo(Carbon::parse('2026-12-19 09:00'));
+        $this->assertStringContainsString('We clean on Saturdays and Sundays.', $this->get('/')->getContent());
+    }
 }
