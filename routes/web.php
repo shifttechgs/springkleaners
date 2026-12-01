@@ -53,7 +53,7 @@ Route::get('/faq', function () {
 Route::post('/deposit-back-checklist', [LeadMagnetController::class, 'depositBackChecklist'])->name('lead-magnets.deposit-back-checklist');
 
 Route::get('/book/availability', [BookingController::class, 'availability'])->name('booking.availability');
-Route::post('/book/reserve', [BookingController::class, 'reserve'])->name('booking.reserve');
+Route::post('/book/reserve', [BookingController::class, 'reserve'])->name('booking.reserve')->middleware('throttle:booking-reserve');
 Route::get('/book', [BookingController::class, 'show'])->name('booking.show');
 
 // Legacy per-service URLs — redirect into the single booking page with ?service=.

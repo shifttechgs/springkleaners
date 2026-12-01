@@ -215,6 +215,11 @@
                            class="w-full bg-white border rounded-lg px-3.5 py-2.5 text-[#081d3a] text-[16px] lg:text-[14px] placeholder-[#081d3a]/35 focus:border-[#f6e304] focus:outline-none" :class="errors.phone ? 'border-red-400' : 'border-[#081d3a]/15'">
                 </div>
             </div>
+            {{-- Honeypot: hidden from people and screen readers; only bots fill it (BookingController::HONEYPOT_FIELD) --}}
+            <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
+                <label for="hero-company-website">Company website</label>
+                <input id="hero-company-website" type="text" x-model="form.website" tabindex="-1" autocomplete="off">
+            </div>
             <div>
                 <label for="hero-email" class="block text-[#081d3a]/80 text-[13px] mb-1 font-semibold">Email <span class="text-rose-500">*</span></label>
                 <input id="hero-email" type="email" x-model="form.email" x-on:input="errors.email = false" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="you@email.com"

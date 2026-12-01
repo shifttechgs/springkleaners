@@ -5,6 +5,14 @@ return [
     // Days a Pending/Quoted booking holds its calendar slot before it auto-expires and frees the slot up.
     'quote_hold_days' => 5,
 
+    // Abuse limits on the public booking endpoint (POST /book/reserve), per visitor IP. Every successful request
+    // holds a slot for quote_hold_days, so bookings_per_day is what stops one person filling the calendar.
+    'booking_limits' => [
+        'attempts_per_minute' => 6,
+        'attempts_per_hour' => 20,
+        'bookings_per_day' => 3,
+    ],
+
     'list' => [
 
         'deep-cleaning' => [

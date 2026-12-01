@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -66,8 +67,29 @@ class BookingController extends Controller
         ]);
     }
 
+    /** Shown by the booking forms when a visitor hits a limit. */
+    public const TOO_MANY_MESSAGE = 'We\'ve had several booking requests from your connection already. Please WhatsApp us on +27 81 527 4711 and we\'ll book you in.';
+
+    /** Hidden form field no person can see or fill in. Anything in it means a bot filled the form. */
+    public const HONEYPOT_FIELD = 'company_website';
+
     public function reserve(Request $request): JsonResponse
     {
+        // A bot gets the same answer as a real booking, so it has no reason to try again, but nothing is saved.
+        if (filled($request->input(self::HONEYPOT_FIELD))) {
+            Log::warning('Booking request rejected by honeypot.', ['ip' => $request->ip()]);
+
+            return response()->json(['status' => 'ok']);
+        }
+
+        // Each booking holds a slot for days, so cap how many one visitor can make. Only successes count.
+        $bookingsKey = 'booking-created:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($bookingsKey, (int) config('cleaning_services.booking_limits.bookings_per_day'))) {
+            Log::warning('Booking request refused: daily booking cap reached for this IP.', ['ip' => $request->ip()]);
+
+            return response()->json(['status' => 'too_many', 'message' => self::TOO_MANY_MESSAGE], 429);
+        }
+
         QuoteExpiry::sweep();
 
         $data = $request->validate([
@@ -153,6 +175,8 @@ class BookingController extends Controller
         }
 
         $booking = $result;
+
+        RateLimiter::hit($bookingsKey, 24 * 60 * 60);
 
         $this->notifySubscribers($booking);
         $this->sendClientAcknowledgement($data['email'], $booking);

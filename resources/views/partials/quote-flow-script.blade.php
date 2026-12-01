@@ -19,7 +19,7 @@ document.addEventListener('alpine:init', function () {
             date: '', slot: '',
             slotLabels: cfg.slotLabels, bookableDays: cfg.bookableDays, closedDates: cfg.closedDates || {}, openDates: cfg.openDates || {},
             counts: {}, taken: {}, capacity: 2, loadingDates: false, loadedMonths: [],
-            form: { name: '', phone: '', email: '', address: '' },
+            form: { name: '', phone: '', email: '', address: '', website: '' },
             photoConsent: false,
             errors: {},
             started: false, reached: [1],
@@ -152,7 +152,7 @@ document.addEventListener('alpine:init', function () {
                     serviceKey: this.cfg.defaultService,
                     propertyType: 'House', bedrooms: 2, bathrooms: 1, extraRooms: 0,
                     date: '', slot: '', loadedMonths: [], counts: {}, taken: {},
-                    form: { name: '', phone: '', email: '', address: '' }, photoConsent: false,
+                    form: { name: '', phone: '', email: '', address: '', website: '' }, photoConsent: false,
                     started: false, reached: [1],
                 });
                 this.$nextTick(() => { this.keepInView(); this.$refs.title?.focus({ preventScroll: true }); });
@@ -236,6 +236,7 @@ document.addEventListener('alpine:init', function () {
                             property_type: this.propertyType, photo_consent: this.photoConsent,
                             bedrooms: this.sizeLabel(this.bedrooms, 5), bathrooms: this.sizeLabel(this.bathrooms, 4), extra_rooms: this.sizeLabel(this.extraRooms, 4),
                             booking_type: 'once-off', subtotal: this.subtotal, total: this.total,
+                            company_website: f.website,
                         }),
                     });
                     const json = await res.json().catch(() => ({}));

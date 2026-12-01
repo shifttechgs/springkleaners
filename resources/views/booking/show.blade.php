@@ -133,7 +133,7 @@
         suburbs: {{ Illuminate\Support\Js::from(config('served_suburbs')) }},
         suburbQuery: '', filteredSuburbs: [], showSuggestions: false, selectedSuburb: '', locationStatus: null,
         form: {
-            name: '', phone: '', email: '', propertyType: 'House', bedrooms: '2', bathrooms: '1', extraRooms: '0',
+            name: '', phone: '', email: '', website: '', propertyType: 'House', bedrooms: '2', bathrooms: '1', extraRooms: '0',
             lastCleaned: '', floorTypes: [], pets: false, notes: '', address: '', accessInstructions: '', parking: '',
             photoConsent: false
         },
@@ -376,12 +376,18 @@
                     frequency: this.bookingType === 'recurring' ? this.frequency : null,
                     subtotal: this.subtotal,
                     total: this.total,
+                    company_website: this.form.website,
                 }),
             })
             .then(res => res.json().then(json => ({ ok: res.ok, json })))
             .then(({ ok, json }) => {
                 this.checkingDate = false;
                 if (!ok || json.status !== 'ok') {
+                    if (json.status === 'too_many') {
+                        // Rate limited: keep their date and details; nothing about the calendar changed.
+                        this.dateError = json.message;
+                        return;
+                    }
                     if (json.status === 'closed') {
                         this.dateError = json.message || 'We are closed on that day. Please choose another date.';
                         this.selectedDate = null;
@@ -605,6 +611,11 @@
                                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
                                 Please enter a phone number
                             </p>
+                        </div>
+                        {{-- Honeypot: hidden from people and screen readers; only bots fill it (BookingController::HONEYPOT_FIELD) --}}
+                        <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
+                            <label for="book-company-website">Company website</label>
+                            <input id="book-company-website" type="text" x-model="form.website" tabindex="-1" autocomplete="off">
                         </div>
                         <div>
                             <label class="fl">Email <span class="req">*</span></label>
@@ -882,6 +893,9 @@
                         <x-photo-consent model="form.photoConsent" id="book-photo-consent" class="rounded-2xl border-[#edf0f5] p-5" />
 
                     </div>
+
+                    {{-- Errors that keep the visitor on this step (rate limit, network); date problems send them back to step 2 --}}
+                    <p x-show="dateError" x-cloak x-text="dateError" role="alert" class="text-rose-500 text-[12.5px] font-semibold mb-5 bg-rose-50 rounded-lg px-4 py-3"></p>
 
                     <div class="flex items-center justify-between gap-4">
                         <button type="button" @click="goStep(2)" class="inline-flex items-center gap-2 text-[#5b6779] text-[13.5px] font-semibold hover:text-[#081d3a] transition-colors">
