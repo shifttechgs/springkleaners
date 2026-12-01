@@ -13,7 +13,32 @@ Per [`docs/reports/seo-geo-strategy-2026-07.md`](./reports/seo-geo-strategy-2026
 
 ## Queue (ready to post)
 
+### Now: extra weekdays before Christmas (16–18 Dec 2026) — time-sensitive
+Post type **Event** (shows the dates and drops off by itself afterwards).
+- **Event title:** Extra cleaning days before Christmas
+- **Start / end:** Wed 16 Dec 2026 – Fri 18 Dec 2026
+```
+We've opened three extra weekdays before Christmas: Wednesday 16, Thursday 17 and Friday 18 December.
+
+We normally only clean on weekends, so this is a rare chance to get your home or office sorted midweek, before family arrives or before you lock up for the holidays.
+
+Deep cleaning, end-of-tenancy, carpets, upholstery, windows and more.
+
+✔ Upfront pricing, no surprises
+✔ Insured, background-checked team
+✔ Book online in a couple of minutes
+
+We only take two jobs a day, so these slots will go quickly. Serving Cape Town's Northern Suburbs: Milnerton, Table View, Blouberg, Parklands, Century City, Durbanville, Bellville and nearby.
+```
+- **CTA:** Book (if Reserve-with-Google is set up) or Learn more → `https://springkleaners.co.za/book`
+- **Photo:** a real crew photo, ideally a home looking ready for the holidays
+- **Length:** ~690 characters
+- **Tied to:** `config/open_dates.php` opening 16–18 Dec (2026-12-01)
+- **Post by:** as soon as possible; pointless after 18 Dec
+
 ### 1. Every-day scheduling launch
+> ⚠️ **Out of date — don't post.** Bookings went back to weekends only; this post would promise days the booking form refuses.
+
 ```
 Good news: we now clean every day of the week, not just weekends.
 
