@@ -81,7 +81,19 @@ class Booking extends Model
 
     public static function isBookableDay(\DateTimeInterface $date): bool
     {
-        return in_array((int) $date->format('w'), self::BOOKABLE_DAYS, true) && ! self::isClosed($date);
+        return (in_array((int) $date->format('w'), self::BOOKABLE_DAYS, true) || self::isExtraOpen($date))
+            && ! self::isClosed($date);
+    }
+
+    /** Extra days we take bookings on outside BOOKABLE_DAYS (config/open_dates.php), as 'YYYY-MM-DD' => reason. */
+    public static function openDates(): array
+    {
+        return (array) config('open_dates', []);
+    }
+
+    public static function isExtraOpen(\DateTimeInterface $date): bool
+    {
+        return array_key_exists($date->format('Y-m-d'), self::openDates());
     }
 
     /** Dates we're closed (config/closed_dates.php), as 'YYYY-MM-DD' => reason. */

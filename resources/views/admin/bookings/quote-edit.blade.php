@@ -94,6 +94,7 @@
                  originalDate: {{ \Illuminate\Support\Js::from($booking->date->toDateString()) }},
                  originalSlot: {{ \Illuminate\Support\Js::from($originalSlot) }},
                  bookableDays: {{ \Illuminate\Support\Js::from(\App\Models\Booking::BOOKABLE_DAYS) }},
+                 openDates: {{ \Illuminate\Support\Js::from((object) \App\Models\Booking::openDates()) }},
                  today: {{ \Illuminate\Support\Js::from(now()->toDateString()) }},
                  url: {{ \Illuminate\Support\Js::from(route('booking.availability')) }},
                  taken: {},
@@ -108,7 +109,7 @@
                  },
                  get moved() { return this.date !== this.originalDate || this.slot !== this.originalSlot },
                  get isPast() { return this.moved && this.date < this.today },
-                 get isClosedDay() { if (!this.date) return false; const d = new Date(this.date + 'T00:00:00'); return this.moved && !this.bookableDays.includes(d.getDay()); },
+                 get isClosedDay() { if (!this.date) return false; const d = new Date(this.date + 'T00:00:00'); return this.moved && !this.bookableDays.includes(d.getDay()) && !Object.prototype.hasOwnProperty.call(this.openDates, this.date); },
                  isTaken(s) {
                      if (this.date === this.originalDate && s === this.originalSlot) return false;
                      return (this.taken[this.date] || []).includes(s);

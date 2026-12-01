@@ -166,12 +166,12 @@
 
         {{-- Step 3: real availability --}}
         <div x-show="step === 3" x-cloak x-ref="step3">
-            <p class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Pick a date <span class="font-normal text-[#5b6779]">(weekends)</span></p>
+            <p class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Pick a date</p>
             <p x-show="loadingDates" class="flex items-center gap-2 text-[#5b6779] text-[13px] py-3" role="status"><svg class="animate-spin h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg> Checking availability…</p>
-            <div x-show="!loadingDates" class="grid grid-cols-3 gap-1.5">
+            <div x-show="!loadingDates" class="grid grid-cols-4 gap-1.5">
                 <template x-for="o in dateOptions" :key="o.iso">
                     <button type="button" x-on:click="pickDate(o)" :disabled="o.left < 1" :aria-pressed="date === o.iso"
-                            class="rounded-lg border px-2 py-2 text-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            class="rounded-lg border px-1 py-2 text-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                             :class="date === o.iso ? 'bg-[#081d3a] border-[#081d3a] text-white' : 'bg-white border-[#081d3a]/12 text-[#081d3a] hover:border-[#081d3a]'">
                         <span class="block text-[11px] font-semibold opacity-70" x-text="o.day"></span>
                         <span class="block text-[14px] font-bold leading-tight" x-text="o.date"></span>

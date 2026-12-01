@@ -256,6 +256,7 @@
                  today: {{ \Illuminate\Support\Js::from(now()->toDateString()) }},
                  bookableDays: {{ \Illuminate\Support\Js::from(\App\Models\Booking::BOOKABLE_DAYS) }},
                  closedDates: {{ \Illuminate\Support\Js::from((object) $closedDates) }},
+                 openDates: {{ \Illuminate\Support\Js::from((object) \App\Models\Booking::openDates()) }},
                  slotLabels: {{ \Illuminate\Support\Js::from(['am' => \App\Models\Booking::MORNING_SLOT, 'pm' => \App\Models\Booking::AFTERNOON_SLOT]) }},
                  listUrl: {{ \Illuminate\Support\Js::from(route('admin.bookings.index')) }},
                  createUrl: {{ \Illuminate\Support\Js::from(route('admin.bookings.create')) }},
@@ -266,7 +267,7 @@
                  get label() { return this.open ? new Date(this.open + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '' },
                  get isPast() { return this.open && this.open < this.today },
                  get closedReason() { return this.open && Object.prototype.hasOwnProperty.call(this.closedDates, this.open) ? this.closedDates[this.open] : null },
-                 get isBookable() { return this.open && !this.isPast && !this.closedReason && this.bookableDays.includes(new Date(this.open + 'T00:00:00').getDay()) },
+                 get isBookable() { return this.open && !this.isPast && !this.closedReason && (this.bookableDays.includes(new Date(this.open + 'T00:00:00').getDay()) || Object.prototype.hasOwnProperty.call(this.openDates, this.open)) },
                  jobsIn(slot) { return this.day ? this.day.jobs.filter(j => j.slot === slot) : [] },
              }"
              x-on:keydown.escape.window="close()">
@@ -322,7 +323,7 @@
                     @php
                         $cellDate = $calendarMonth->copy()->startOfMonth()->addDays($day - 1);
                         $dateStr = $cellDate->toDateString();
-                        $isWeekend = in_array($cellDate->dayOfWeek, [0, 6], true);
+                        $isWeekend = in_array($cellDate->dayOfWeek, [0, 6], true) || \App\Models\Booking::isExtraOpen($cellDate); // open days get the weekend tint
                         $isClosed = array_key_exists($dateStr, $closedDates); // config/closed_dates.php
                         $dayData = $calendarDays[$dateStr] ?? null;
                         $isToday = $dateStr === $todayStr;

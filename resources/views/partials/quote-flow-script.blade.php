@@ -17,7 +17,7 @@ document.addEventListener('alpine:init', function () {
             services: cfg.services, serviceKey: cfg.defaultService,
             propertyType: 'House', bedrooms: 2, bathrooms: 1, extraRooms: 0,
             date: '', slot: '',
-            slotLabels: cfg.slotLabels, bookableDays: cfg.bookableDays, closedDates: cfg.closedDates || {},
+            slotLabels: cfg.slotLabels, bookableDays: cfg.bookableDays, closedDates: cfg.closedDates || {}, openDates: cfg.openDates || {},
             counts: {}, taken: {}, capacity: 2, loadingDates: false, loadedMonths: [],
             form: { name: '', phone: '', email: '', address: '' },
             photoConsent: false,
@@ -180,6 +180,7 @@ document.addEventListener('alpine:init', function () {
                         Object.assign(this.counts, json.counts || {});
                         Object.assign(this.taken, json.times || {});
                         Object.assign(this.closedDates, json.closed || {});
+                        Object.assign(this.openDates, json.open || {});
                         this.capacity = json.capacity || this.capacity;
                         this.loadedMonths.push(m);
                     }
@@ -190,9 +191,10 @@ document.addEventListener('alpine:init', function () {
             get dateOptions() {
                 const out = [];
                 const d = new Date(); d.setHours(0, 0, 0, 0);
-                for (let i = 0; i < 62 && out.length < 6; i++, d.setDate(d.getDate() + 1)) {
-                    if (!this.bookableDays.includes(d.getDay())) continue;
+                for (let i = 0; i < 62 && out.length < 8; i++, d.setDate(d.getDate() + 1)) {
                     const iso = this.iso(d);
+                    // Weekends, plus any extra days in config/open_dates.php.
+                    if (!this.bookableDays.includes(d.getDay()) && !Object.prototype.hasOwnProperty.call(this.openDates, iso)) continue;
                     const used = Math.max(this.counts[iso] || 0, (this.taken[iso] || []).length);
                     // Closed dates (config/closed_dates.php) stay in the list, marked Closed, so nobody wonders where they went.
                     const closed = Object.prototype.hasOwnProperty.call(this.closedDates, iso);

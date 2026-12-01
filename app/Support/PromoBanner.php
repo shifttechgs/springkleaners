@@ -89,7 +89,8 @@ class PromoBanner
 
         $weekends = [];
         for ($day = $from->copy(); $day->lte($until); $day->addDay()) {
-            if (Booking::isBookableDay($day) && ($counts[$day->toDateString()] ?? 0) < Booking::DAILY_CAPACITY) {
+            // Only Sat/Sun count: extra open weekdays (config/open_dates.php) aren't "weekends".
+            if ($day->isWeekend() && Booking::isBookableDay($day) &&($counts[$day->toDateString()] ?? 0) < Booking::DAILY_CAPACITY) {
                 // Saturday and the Sunday after it are one weekend.
                 $weekends[$day->copy()->startOfWeek(Carbon::SATURDAY)->toDateString()] = true;
             }

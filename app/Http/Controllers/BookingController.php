@@ -61,6 +61,7 @@ class BookingController extends Controller
             'slots' => Booking::TIME_SLOTS,
             'bookable_days' => Booking::BOOKABLE_DAYS,
             'closed' => (object) Booking::closedDates(),
+            'open' => (object) Booking::openDates(),
             'next_available' => $this->nextAvailableDate(),
         ]);
     }

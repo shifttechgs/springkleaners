@@ -246,7 +246,9 @@
         bookedCount(d) { return this.availability[this.dateKey(d)] || 0; },
         isFull(d) { return d ? this.bookedCount(d) >= this.capacity : false; },
         bookableDays: {{ \Illuminate\Support\Js::from(\App\Models\Booking::BOOKABLE_DAYS) }},
-        isClosedDay(d) { return !!d && !this.bookableDays.includes(new Date(this.calYear, this.calMonth, d).getDay()); },
+        // Extra days we're open outside the weekend (config/open_dates.php).
+        openDates: {{ \Illuminate\Support\Js::from((object) \App\Models\Booking::openDates()) }},
+        isClosedDay(d) { return !!d && !this.bookableDays.includes(new Date(this.calYear, this.calMonth, d).getDay()) && !Object.prototype.hasOwnProperty.call(this.openDates, this.dateKey(d)); },
         // Holidays / days off (config/closed_dates.php), shown as Closed. (No double quotes in here: this is inside x-data.)
         closedDates: {{ \Illuminate\Support\Js::from((object) \App\Models\Booking::closedDates()) }},
         isHoliday(d) { return !!d && Object.prototype.hasOwnProperty.call(this.closedDates, this.dateKey(d)); },

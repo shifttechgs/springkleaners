@@ -81,6 +81,7 @@ class QuoteFlow
             'slotLabels' => Booking::TIME_SLOTS,
             'bookableDays' => Booking::BOOKABLE_DAYS,
             'closedDates' => (object) Booking::closedDates(),
+            'openDates' => (object) Booking::openDates(),
             'availabilityUrl' => route('booking.availability'),
             'reserveUrl' => route('booking.reserve'),
             'fullFormUrl' => route('booking.show'),
