@@ -62,7 +62,7 @@ A small team runs a professional quote-to-cash operation from a phone, with publ
 **Top risks** (detail in chapters 12, 15 and 17)
 
 1. ~~Booking endpoint has no rate limit or bot check.~~ **Resolved 2026-12-02** (after the baseline): `POST /book/reserve` is now throttled per IP, capped at 3 successful bookings per IP per day, and has a honeypot field (see SEC-01).
-2. [RISK-H] **Staff can change the banking details printed on every invoice.** Business Details sits outside the admin-only group and nothing records who changed what.
+2. ~~Staff can change the banking details printed on every invoice.~~ **Resolved 2026-12-02** (after the baseline): Business Details is admin-only, and every admin is emailed when the banking details change (see SEC-02).
 3. [RISK-H] **No verified backups or restore procedure.** All revenue history lives in one MySQL database whose backup arrangement is unconfirmed.
 4. [RISK-M] **No CI gate.** The 199 tests run only when someone runs them, and the GitHub Actions workflow has failed on every push since July 2026.
 5. [RISK-M] **The status workflow is enforced by convention, not code.** The status menu accepts any status, so Declined → Completed raises an invoice.
@@ -120,7 +120,7 @@ Four lines matter, and chapter 12 covers each one:
 1. **Internet → edge proxy.** TLS ends at the hosting provider's proxy. Laravel trusts every proxy's `X-Forwarded-*` headers.
 2. **Anonymous → token holder.** Anyone holding a quote/invoice UUID can read that booking and accept or decline it.
 3. **Anonymous → authenticated.** Session login, throttled to 5 attempts a minute.
-4. **Staff → admin.** The `admin` middleware guards users, services and add-ons. Settings stay on the staff side of this line.
+4. **Staff → admin.** The `admin` middleware guards users, services and add-ons. Since 2 December 2026 Business Details (company and banking) is on the admin side too; profile, password, notification and fuel settings stay on the staff side.
 
 ## 03 — Product capability map
 
@@ -156,7 +156,7 @@ Four lines matter, and chapter 12 covers each one:
 | Platform | Identity | Login, logout, reset, invitations, profile, password change | Mail | All users | [IMPLEMENTED] |
 | Platform | Roles | `admin` and `staff`; one middleware (`EnsureUserIsAdmin`) | Identity | Admin | [IMPLEMENTED] |
 | Platform | Catalogue admin | Services (prices, room rules, bookable flag, scope) and add-ons | Prices | Admin | [IMPLEMENTED] |
-| Platform | Settings | Company, banking, review URL, fuel price and vehicle economy | `settings` table | Staff | [IMPLEMENTED] |
+| Platform | Settings | Company, banking and review URL (admin only, banking changes alert all admins); fuel price and vehicle economy (staff) | `settings` table, Mail | Admin / Staff | [IMPLEMENTED] |
 | Platform | Audit trail | Who changed a status, price, payment or bank account | — | — | Not built |
 | Booking | Recurring schedules | `booking_type` and `frequency` columns are stored but drive nothing | — | — | [PARTIAL] |
 | Finance | Online payments | None, by decision (see ADR-007) | — | — | Not built |

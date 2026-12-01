@@ -4,10 +4,11 @@
         ['route' => 'admin.password.edit', 'active' => 'admin.password.*', 'label' => 'Security'],
         ['route' => 'admin.notifications.edit', 'active' => 'admin.notifications.*', 'label' => 'Notifications'],
         ['route' => 'admin.fuel-settings.edit', 'active' => 'admin.fuel-settings.*', 'label' => 'Fuel Settings'],
-        ['route' => 'admin.company-settings.edit', 'active' => 'admin.company-settings.*', 'label' => 'Business Details'],
     ];
 
+    // Business Details holds the bank account printed on quotes and invoices, so only admins can change it.
     if (auth()->user()->isAdmin()) {
+        $settingsTabs[] = ['route' => 'admin.company-settings.edit', 'active' => 'admin.company-settings.*', 'label' => 'Business Details'];
         $settingsTabs[] = ['route' => 'admin.users.index', 'active' => 'admin.users.*', 'label' => 'Users'];
     }
 @endphp

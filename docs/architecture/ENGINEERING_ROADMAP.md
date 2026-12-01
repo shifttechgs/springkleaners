@@ -13,7 +13,7 @@ No performance figures in this document were measured in production. Where a num
 | **Availability** | One container, one database, no redundancy. Pages degrade gracefully when the DB fails (`Prices` last-known, `QuoteFlow` empty, banner calendar fallback). | Single points of failure everywhere. No uptime monitoring. | External uptime check on `/up` and `/book`. Accept single-node for now. |
 | **Reliability** | Per-date lock; idempotent accept/decline; data migrations that freeze old quotes before repricing; email failures on booking logged, not fatal. | Uncaught SMTP errors on four staff email actions; free-form status changes; schedule depends on unverified cron; booking `subtotal/total` trusted from the browser for dashboard fallback values. | Catch and report all mail failures; enforce transitions; verify cron. |
 | **Maintainability** | Small, readable codebase with intent-revealing comments; consistent naming; tests describe business rules. | Fat controllers (validation, rules and persistence together); duplicated capacity checks in three controllers; 48-column booking table; config-vs-DB content split; docs drift. | Extract `BookingService::reserve()`, `BookingStateMachine`, FormRequests. Refresh `docs/instructions.md`. |
-| **Security** | See chapter 12. Strong basics. | Unthrottled lead form, staff-editable banking, no audit, no headers, no MFA. | SEC-02 to SEC-06 first (SEC-01 resolved). |
+| **Security** | See chapter 12. Strong basics. | Unthrottled lead form, no general audit log, no headers, no MFA. | SEC-03 to SEC-06 first (SEC-01, SEC-02 resolved). |
 | **Extensibility** | New services and add-ons need no code; new suburbs and posts are a config entry; open/closed dates are a config edit. | Adding a third slot or staff-based capacity needs code changes in several places; slot labels are stored as display strings. | Model slots and capacity as data when the team grows. |
 | **Accessibility** | Semantic Blade, alt text policy, `aria` labels on key controls; Playwright mobile sweeps. | No automated accessibility checks. | Add axe-core to the Playwright suite. |
 | **Testability** | 199 feature tests with in-memory DB and array mailer; e2e for critical flows. | Static `App\Support` classes are hard to substitute; tests not run automatically. | CI; inject time (`Carbon::setTestNow` is already usable). |
@@ -31,7 +31,7 @@ Scale: 1 Initial · 2 Foundational · 3 Established · 4 Optimized · 5 Advanced
 | Data management | [L2] | Proper keys, unique tokens, decimal money, considered data migrations. No FK to services, no audit history, no retention, backups unverified. |
 | Code quality | [L3] | Readable, commented, consistent. Fat controllers and duplicated capacity logic hold it back. No static analysis. |
 | Testing | [L3] | 199 feature tests and 30 e2e tests covering business rules is well above typical for a team of one. Not automated, no coverage figure. |
-| Security | [L2] | Solid framework-level controls; booking endpoint now rate-limited. Unthrottled lead form, staff-editable banking, no audit, no headers, no MFA. |
+| Security | [L2] | Solid framework-level controls; booking endpoint now rate-limited; banking admin-only with alerts. Unthrottled lead form, no audit, no headers, no MFA. |
 | Delivery and CI/CD | [L2] | Automatic deploy from `main` works. No CI gate, no staging, no automated verification, a broken workflow left in place. |
 | Operations and observability | [L1] | One log file, no alerting, no uptime monitor, cron and backups unverified. |
 | Documentation | [L2] | Good in-repo notes and decision history, but several are out of date; README is framework boilerplate. This blueprint lifts it. |
@@ -74,7 +74,7 @@ The target is **the same monolith, made safer and more observable**. Microservic
 |---|---|---|---|---|---|
 | 1 | Confirm database backups with Hosting Pods; add a daily off-site dump and one restore test | Very high | Data loss | S | Host access |
 | 2 | ~~Rate-limit `/book/reserve`; add a honeypot~~ **Done 2026-12-02.** Still to do: the same for `/deposit-back-checklist` | High | Calendar and inbox abuse (SEC-01 resolved, SEC-03 open) | S | — |
-| 3 | Move Business Details into the admin-only group; email admins on banking changes | High | Payment redirection (SEC-02) | S | — |
+| 3 | ~~Move Business Details into the admin-only group; email admins on banking changes~~ **Done 2026-12-02.** | High | Payment redirection (SEC-02 resolved) | S | — |
 | 4 | Verify the scheduler cron on the pod | Medium | Stale holds blocking slots | S | Host access |
 | 5 | Delete or disable the failing GitHub workflow; clear `DEPLOY_TOKEN` in production | Medium | Noise, unused privileged endpoint | S | — |
 | 6 | Add a CI workflow that runs `php artisan test` on every push | High | Regressions reaching customers | S | — |
@@ -121,7 +121,7 @@ The target is **the same monolith, made safer and more observable**. Microservic
 | Booking safety | Per-date lock, per-IP rate limits, daily booking cap, honeypot | Lock + rate limits + honeypot (+ CAPTCHA on demand) |
 | Email | Synchronous, partly unguarded | Queued, retried, every failure reported |
 | Audit | Timestamps only | Append-only audit log |
-| Access | 2 roles, staff can change banking | Banking admin-only, MFA for admins |
+| Access | 2 roles, banking admin-only with change alerts | Banking admin-only, MFA for admins |
 | Delivery | Push to `main` deploys untested code | CI gate, pre-deploy backup, automated smoke test |
 | Operations | Log file | Uptime + error tracking + verified cron |
 | Data protection | Backups unverified | Daily off-site encrypted backups with restore drills |

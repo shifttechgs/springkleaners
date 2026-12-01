@@ -16,13 +16,14 @@ flowchart LR
     invc["InvoiceController + PDFs<br/>deposit, paid, email"]:::key
     clc["ClientController<br/>list, show, JSON search"]:::comp
     exc["ExpenseController<br/>CRUD, fuel suggestion"]:::comp
-    set["Settings controllers<br/>profile, password, alerts,<br/>fuel, business details"]:::comp
+    set["Settings controllers<br/>profile, password, alerts, fuel"]:::comp
   end
 
   subgraph adminonly ["auth + admin middleware — Admin only"]
     direction TB
     usr["UserController<br/>invite, role, remove"]:::comp
     svcc["Service + Add-on controllers<br/>catalogue and prices"]:::comp
+    cs["CompanySettingController<br/>business + banking details"]:::comp
   end
 
   subgraph sup ["Domain + support"]
@@ -43,6 +44,8 @@ flowchart LR
   authd -- "email + PDF" --> out
   adminonly -- "save flushes price cache" --> bm
   usr -- "invitation email" --> out
+  cs -- "banking change alert to all admins" --> out
+  cs -- "key/value" --> st
 
   classDef comp fill:#ffffff,stroke:#081d3a,color:#081d3a
   classDef key fill:#081d3a,stroke:#081d3a,color:#ffffff

@@ -208,10 +208,11 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('/fuel-settings', [FuelSettingController::class, 'edit'])->name('fuel-settings.edit');
     Route::put('/fuel-settings', [FuelSettingController::class, 'update'])->name('fuel-settings.update');
 
-    Route::get('/company-settings', [CompanySettingController::class, 'edit'])->name('company-settings.edit');
-    Route::put('/company-settings', [CompanySettingController::class, 'update'])->name('company-settings.update');
-
     Route::middleware('admin')->group(function () {
+        // Admin only: these details, including the bank account, are printed on every quote and invoice.
+        Route::get('/company-settings', [CompanySettingController::class, 'edit'])->name('company-settings.edit');
+        Route::put('/company-settings', [CompanySettingController::class, 'update'])->name('company-settings.update');
+
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
         Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');

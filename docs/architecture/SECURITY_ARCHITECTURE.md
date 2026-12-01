@@ -41,7 +41,7 @@ Two roles, one middleware, no policies. Authorisation is by route group only.
 | Expenses (create, edit, delete) | — | — | ✓ | ✓ |
 | Own profile, password, notification preference | — | — | ✓ | ✓ |
 | Fuel settings | — | — | ✓ | ✓ |
-| **Business details and banking** | — | — | **✓** | ✓ |
+| Business details and banking (every admin is emailed on a banking change) | — | — | — | ✓ |
 | Users: invite, change role, remove | — | — | — | ✓ |
 | Services and add-ons, including prices | — | — | — | ✓ |
 | Run migrations via `/deploy/migrate` | — | — | — | — (token only) |
@@ -96,7 +96,7 @@ None beyond timestamps (chapter 10). Nobody can tell who marked an invoice paid,
 | ID | Gap | Risk | Recommendation |
 |---|---|---|---|
 | SEC-01 | **Resolved 2026-12-02.** `POST /book/reserve` had no rate limit or bot check, and each request holds a slot for 5 days. Now: named limiter `booking-reserve` (6/min, 20/hour per IP), at most 3 *successful* bookings per IP per 24 h (failed attempts don't count), and a hidden `company_website` honeypot that returns a fake success and saves nothing. Limits in `config/cleaning_services.php` → `booking_limits`; tests in `tests/Feature/BookingAbuseLimitsTest.php`. Residual: a botnet with many IPs; add Cloudflare Turnstile if that appears. | [IMPLEMENTED] | Watch the log for `honeypot` and `daily booking cap` warnings. |
-| SEC-02 | Staff can edit Business Details, including the bank account printed on every quote and invoice, with no record of the change. A compromised staff account can redirect payments. | [RISK-H] | Move `company-settings` into the `admin` group, log every setting change with user and old/new value, and email all admins when banking changes. |
+| SEC-02 | **Resolved 2026-12-02.** Staff could edit Business Details, including the bank account printed on every quote and invoice, unrecorded. Now: the routes sit in the `admin` group (staff get 403 and no tab), and any change to the account holder, type, bank, branch or account number emails every active admin (`BankingDetailsChangedMail`, account numbers masked to the last 4 digits) with who, when and from which IP, plus a `Banking details changed` log line. Tests: `tests/Feature/Admin/BusinessDetailsAccessTest.php`. Residual: a compromised admin account can still change it, but every other admin is told at once; MFA (SEC-08) and an audit table (roadmap 7) close that further. | [IMPLEMENTED] | — |
 | SEC-03 | `POST /deposit-back-checklist` sends an email with a PDF attachment to any address, unthrottled. | [RISK-M] | Throttle and add a honeypot. |
 | SEC-04 | Token links never expire and cannot be revoked; they expose address and banking details. | [RISK-M] | Expire unaccepted quote links with the hold window; allow regenerating a token; consider showing the address only partially. |
 | SEC-05 | No security headers (CSP, frame-ancestors, HSTS, Referrer-Policy). | [RISK-M] | Add a small middleware; start CSP in report-only mode. |
