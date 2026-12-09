@@ -28,7 +28,7 @@ class HeroQuoteFormTest extends TestCase
         // The hero card runs the shared booking logic (partials/quote-flow-script), which is on the page.
         $this->assertStringStartsWith('quoteFlow(', $state);
         $this->assertStringContainsString("Alpine.data('quoteFlow'", $html);
-        foreach (['dateOptions', 'submit()', 'loadDates', 'fullFormLink'] as $piece) {
+        foreach (['dateOptions', 'submit()', 'loadDates', 'fullFormLink', 'pageDates(1)', 'Later dates'] as $piece) {
             $this->assertStringContainsString($piece, $html, "Booking logic is missing {$piece}");
         }
 

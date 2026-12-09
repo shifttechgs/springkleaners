@@ -179,10 +179,19 @@
                     We clean on weekends, plus {{ $extraDays->map(fn ($d) => $d->format('D j'))->join(', ', ' and ') }} {{ $extraDays->last()->format('M') }}.
                 @endif
             </p>
-            <div x-show="loadingDates" class="no-bar -mx-4 mt-4 flex gap-2 overflow-hidden px-4" aria-hidden="true">
+            <div class="mt-4 flex items-center justify-between gap-2">
+                <p class="text-[13px] font-semibold text-[#081d3a]" x-text="dateRangeLabel"></p>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" x-on:click="pageDates(-1)" :disabled="datePage === 0" aria-label="Earlier dates"
+                            class="press h-10 rounded-full border border-[#081d3a]/15 bg-white px-3.5 text-[13px] font-semibold text-[#081d3a] disabled:opacity-30">&lsaquo; Earlier</button>
+                    <button type="button" x-on:click="pageDates(1)" :disabled="datePage >= datePageCount - 1" aria-label="Later dates"
+                            class="press h-10 rounded-full border border-[#081d3a]/15 bg-white px-3.5 text-[13px] font-semibold text-[#081d3a] disabled:opacity-30">Later dates &rsaquo;</button>
+                </div>
+            </div>
+            <div x-show="loadingDates" class="no-bar -mx-4 mt-3 flex gap-2 overflow-hidden px-4" aria-hidden="true">
                 <template x-for="n in 4" :key="n"><span class="h-[84px] w-[86px] flex-shrink-0 animate-pulse rounded-2xl bg-[#081d3a]/[0.07]"></span></template>
             </div>
-            <div x-show="!loadingDates" class="no-bar -mx-4 mt-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4">
+            <div x-show="!loadingDates" data-date-scroll class="no-bar -mx-4 mt-3 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4">
                 <template x-for="o in dateOptions" :key="o.iso">
                     <button type="button" x-on:click="pickDate(o)" :disabled="o.left < 1" :aria-pressed="date === o.iso"
                             class="press w-[86px] flex-shrink-0 snap-start rounded-2xl border-2 px-2 py-3 text-center transition-colors disabled:opacity-40"

@@ -19,7 +19,7 @@ document.addEventListener('alpine:init', function () {
             addonsList: cfg.addons || [], selectedAddons: [], addonQty: {},
             date: '', slot: '',
             slotLabels: cfg.slotLabels, bookableDays: cfg.bookableDays, closedDates: cfg.closedDates || {}, openDates: cfg.openDates || {},
-            counts: {}, taken: {}, capacity: 2, loadingDates: false, loadedMonths: [],
+            counts: {}, taken: {}, capacity: 2, loadingDates: false, loadedMonths: [], datePage: 0,
             form: { name: '', phone: '', email: '', address: '', website: '' },
             photoConsent: false,
             errors: {},
@@ -180,7 +180,7 @@ document.addEventListener('alpine:init', function () {
                     serviceKey: this.cfg.defaultService,
                     propertyType: 'House', bedrooms: 2, bathrooms: 1, extraRooms: 0,
                     selectedAddons: [], addonQty: {},
-                    date: '', slot: '', loadedMonths: [], counts: {}, taken: {},
+                    date: '', slot: '', loadedMonths: [], counts: {}, taken: {}, datePage: 0,
                     form: { name: '', phone: '', email: '', address: '', website: '' }, photoConsent: false,
                     started: false, reached: [1],
                 });
@@ -196,10 +196,9 @@ document.addEventListener('alpine:init', function () {
                 if (top < 88 || top > window.innerHeight * 0.5) window.scrollTo({ top: window.scrollY + top - 96, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             },
 
-            // Next bookable dates, with how many slots are left on each.
+            // Availability for every month the dates on the current page fall in (first page: this month and next).
             async loadDates() {
-                const now = new Date();
-                const months = [0, 1].map(k => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; });
+                const months = [...new Set(this.dateOptions.map(o => o.iso.slice(0, 7) + '-01'))];
                 const todo = months.filter(m => !this.loadedMonths.includes(m));
                 if (!todo.length) return;
                 this.loadingDates = true;
@@ -217,10 +216,11 @@ document.addEventListener('alpine:init', function () {
                 this.loadingDates = false;
             },
             iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') },
-            get dateOptions() {
+            // Bookable dates up to about six months ahead, shown 8 at a time ("Later dates" / "Earlier").
+            get allDateOptions() {
                 const out = [];
                 const d = new Date(); d.setHours(0, 0, 0, 0);
-                for (let i = 0; i < 62 && out.length < 8; i++, d.setDate(d.getDate() + 1)) {
+                for (let i = 0; i < 183; i++, d.setDate(d.getDate() + 1)) {
                     const iso = this.iso(d);
                     // Weekends, plus any extra days in config/open_dates.php.
                     if (!this.bookableDays.includes(d.getDay()) && !Object.prototype.hasOwnProperty.call(this.openDates, iso)) continue;
@@ -230,6 +230,22 @@ document.addEventListener('alpine:init', function () {
                     out.push({ iso, closed, day: d.toLocaleDateString('en-GB', { weekday: 'short' }), date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), left: closed ? 0 : Math.max(0, this.capacity - used) });
                 }
                 return out;
+            },
+            get dateOptions() { return this.allDateOptions.slice(this.datePage * 8, this.datePage * 8 + 8) },
+            get datePageCount() { return Math.max(1, Math.ceil(this.allDateOptions.length / 8)) },
+            get dateRangeLabel() {
+                const o = this.dateOptions; if (!o.length) return '';
+                const m = iso => new Date(iso + 'T00:00:00');
+                const a = m(o[0].iso), b = m(o[o.length - 1].iso);
+                const mon = x => x.toLocaleDateString('en-GB', { month: 'short' });
+                if (a.getMonth() === b.getMonth()) return mon(a) + ' ' + a.getFullYear();
+                return mon(a) + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : '') + ' – ' + mon(b) + ' ' + b.getFullYear();
+            },
+            pageDates(dir) {
+                const n = Math.min(this.datePageCount - 1, Math.max(0, this.datePage + dir));
+                if (n === this.datePage) return;
+                this.datePage = n; this.loadDates();
+                this.$nextTick(() => this.rootEl().querySelectorAll('[data-date-scroll]').forEach(el => el.scrollTo({ left: 0 })));
             },
             slotTaken(s) { return (this.taken[this.date] || []).includes(s) },
             pickDate(o) { if (o.left < 1) return; this.date = o.iso; if (this.slot && this.slotTaken(this.slot)) this.slot = ''; this.errors.when = false; },

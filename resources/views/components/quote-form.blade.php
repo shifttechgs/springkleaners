@@ -200,7 +200,15 @@
 
         {{-- Step 4: real availability --}}
         <div x-show="stepKey === 'when'" x-cloak x-ref="step4">
-            <p class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Pick a date</p>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <p class="text-[#081d3a]/80 text-[13px] font-semibold">Pick a date <span class="font-normal text-[#5b6779]" x-text="'· ' + dateRangeLabel"></span></p>
+                <div class="flex items-center gap-1">
+                    <button type="button" x-on:click="pageDates(-1)" :disabled="datePage === 0" aria-label="Earlier dates"
+                            class="h-11 lg:h-8 px-2.5 rounded-full border border-[#081d3a]/15 text-[#081d3a] text-[12px] font-semibold hover:border-[#081d3a] disabled:opacity-30 disabled:cursor-not-allowed">&lsaquo; Earlier</button>
+                    <button type="button" x-on:click="pageDates(1)" :disabled="datePage >= datePageCount - 1" aria-label="Later dates"
+                            class="h-11 lg:h-8 px-2.5 rounded-full border border-[#081d3a]/15 text-[#081d3a] text-[12px] font-semibold hover:border-[#081d3a] disabled:opacity-30 disabled:cursor-not-allowed">Later &rsaquo;</button>
+                </div>
+            </div>
             <p x-show="loadingDates" class="flex items-center gap-2 text-[#5b6779] text-[13px] py-3" role="status"><svg class="animate-spin h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg> Checking availability…</p>
             <div x-show="!loadingDates" class="grid grid-cols-4 gap-1.5">
                 <template x-for="o in dateOptions" :key="o.iso">
