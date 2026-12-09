@@ -8,11 +8,11 @@
     'Extra bedrooms — +{price:end-of-tenancy.bedroom} each',
     'Extra bathrooms — +{price:end-of-tenancy.bathroom} each',
     'Condition — heavier grime, neglected ovens, or mould add time, confirmed at a free inspection',
-    'Add-ons — interior windows, balcony/patio, or wall mark removal, priced separately',
+    'Add-ons — windows (priced per window, plus per glass door panel), balcony/patio, or wall mark removal, priced separately',
 ]" />
 
 <x-blog.callout label="What's included as standard">
-    A proper end-of-tenancy clean covers everything in a Deep Clean, plus walls wiped and marks removed, windows and tracks cleaned, inside all cupboards and wardrobes, kitchen appliances deep cleaned, and a condition checklist you can hand to your landlord or agent.
+    A proper end-of-tenancy clean covers everything in a Deep Clean, plus walls wiped and marks removed, window frames, sills and tracks cleaned (glass is priced per window as an extra), inside all cupboards and wardrobes, kitchen appliances deep cleaned, and a condition checklist you can hand to your landlord or agent.
 </x-blog.callout>
 
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">Why the final number isn't fixed online</h2>

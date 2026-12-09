@@ -10,7 +10,7 @@
 <h2 class="text-2xl md:text-[28px] font-extrabold text-navy tracking-tight mt-12 mb-4">The room-by-room checklist</h2>
 <x-blog.checklist interactive :items="[
     'Every room — dust and debris removed from all surfaces, skirting, and corners',
-    'Windows & frames — paint splatter and adhesive residue removed, glass polished',
+    'Windows & frames — paint splatter and adhesive residue removed, glass polished (glass is priced per window as an extra)',
     'Floors — scrubbed and finished, not just swept',
     'Light fittings & vents — construction dust cleaned out, not just wiped around',
     'Cupboards — wiped inside and out before anything gets stored in them',

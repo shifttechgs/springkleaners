@@ -63,6 +63,43 @@ class AddonQuantitiesTest extends TestCase
         $this->assertSame([4, 80.0, 320.0], [$lines['Sliding glass doors (per panel)']['qty'], $lines['Sliding glass doors (per panel)']['unit_price'], $lines['Sliding glass doors (per panel)']['total']]);
     }
 
+    public function test_post_construction_charges_windows_separately_and_does_not_list_them_as_included(): void
+    {
+        $this->postJson('/book/reserve', $this->payload([
+            'service' => 'post-construction',
+            'addons' => ['windows', 'sliding-door-panels'],
+            'addon_quantities' => ['windows' => 10, 'sliding-door-panels' => 3],
+        ]))->assertOk();
+
+        $lines = collect(QuotePricing::lineItems(Booking::sole()))->keyBy('description');
+
+        $this->assertSame(500.0, $lines['Windows (inside & out) (per window)']['total']);
+        $this->assertSame(240.0, $lines['Sliding glass doors (per panel)']['total']);
+
+        $this->assertNotContains('Windows & frames polished', Services::find('post-construction')['inclusions'] ?? []);
+        $this->get('/services/post-construction')->assertOk()
+            ->assertDontSee('Windows &amp; frames polished', false)
+            ->assertSee('Are windows included in the price?');
+    }
+
+    public function test_end_of_tenancy_charges_windows_separately_and_does_not_list_them_as_included(): void
+    {
+        $this->postJson('/book/reserve', $this->payload([
+            'service' => 'end-of-tenancy',
+            'addons' => ['windows'],
+            'addon_quantities' => ['windows' => 8],
+        ]))->assertOk();
+
+        $lines = collect(QuotePricing::lineItems(Booking::sole()))->keyBy('description');
+
+        $this->assertSame(400.0, $lines['Windows (inside & out) (per window)']['total']);
+
+        $this->assertNotContains('Windows & tracks cleaned', Services::find('end-of-tenancy')['inclusions'] ?? []);
+        $this->get('/services/end-of-tenancy')->assertOk()
+            ->assertDontSee('Windows &amp; tracks cleaned', false)
+            ->assertSee('Are windows included in the price?');
+    }
+
     public function test_per_item_addon_with_no_quantity_is_dropped(): void
     {
         $this->postJson('/book/reserve', $this->payload([
