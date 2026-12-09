@@ -14,12 +14,12 @@ class QuoteFlow
     /** Step layouts: the hero card asks where & what together; the app sheet goes one tap-first question at a time. */
     public const LAYOUTS = [
         'hero' => [
-            'steps' => ['clean', 'size', 'when', 'details'],
-            'names' => ['Your clean', 'Size & price', 'Date & time', 'Your details'],
+            'steps' => ['clean', 'size', 'extras', 'when', 'details'],
+            'names' => ['Your clean', 'Size & price', 'Extras', 'Date & time', 'Your details'],
         ],
         'app' => [
-            'steps' => ['service', 'size', 'where', 'when', 'details'],
-            'names' => ['Service', 'Your place', 'Your suburb', 'Date & time', 'Your details'],
+            'steps' => ['service', 'size', 'extras', 'where', 'when', 'details'],
+            'names' => ['Service', 'Your place', 'Extras', 'Your suburb', 'Date & time', 'Your details'],
         ],
     ];
 
@@ -64,6 +64,16 @@ class QuoteFlow
         }
     }
 
+    /** Add-ons (Admin > Services > Add-ons). Empty if the database is unreachable; the extras step then says so. */
+    public static function addons(): array
+    {
+        try {
+            return Services::addons();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     public static function config(string $layout = 'hero'): array
     {
         $services = static::services();
@@ -74,6 +84,8 @@ class QuoteFlow
             'steps' => $steps['steps'],
             'stepNames' => $steps['names'],
             'services' => $services,
+            // Windows, glass doors and the other extras, priced the same as on the full booking form.
+            'addons' => static::addons(),
             // The hero card starts on Deep Cleaning; the app asks first, so nothing is preselected there.
             'defaultService' => $layout === 'app' ? '' : (array_key_exists('deep-cleaning', $services) ? 'deep-cleaning' : (array_key_first($services) ?? '')),
             'suburbs' => config('served_suburbs'),

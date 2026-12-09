@@ -16,6 +16,7 @@ document.addEventListener('alpine:init', function () {
             suburbQuery: '', filteredSuburbs: [], showSuggestions: false, selectedSuburb: '', locationStatus: null,
             services: cfg.services, serviceKey: cfg.defaultService,
             propertyType: 'House', bedrooms: 2, bathrooms: 1, extraRooms: 0,
+            addonsList: cfg.addons || [], selectedAddons: [], addonQty: {},
             date: '', slot: '',
             slotLabels: cfg.slotLabels, bookableDays: cfg.bookableDays, closedDates: cfg.closedDates || {}, openDates: cfg.openDates || {},
             counts: {}, taken: {}, capacity: 2, loadingDates: false, loadedMonths: [],
@@ -46,8 +47,32 @@ document.addEventListener('alpine:init', function () {
                 return s.base_price
                     + Math.max(0, this.bedrooms - s.included_bedrooms) * s.bedroom_price
                     + Math.max(0, this.bathrooms - s.included_bathrooms) * s.bathroom_price
-                    + this.extraRooms * s.extra_room_price;
+                    + this.extraRooms * s.extra_room_price
+                + this.addonsCost;
             },
+
+            // Add-ons: flat ones are on/off; per-item ones (windows, glass door panels) carry a count. Same pricing
+            // and payload as the full booking form, so the quote and invoice match what the client saw here.
+            addonOf(key) { return this.addonsList.find(a => a.key === key) },
+            isOn(key) { return this.selectedAddons.includes(key) },
+            qtyOf(key) { return this.addonQty[key] || 1 },
+            addonCost(key) { const a = this.addonOf(key); return a ? a.price * (a.unit ? this.qtyOf(key) : 1) : 0 },
+            get addonsCost() { return this.selectedAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
+            addonPriceLabel(a) { return '+' + this.money(a.price) + (a.unit ? ' / ' + a.unit : '') },
+            addonLineLabel(key) { const a = this.addonOf(key); return a ? (a.unit ? a.label + ' × ' + this.qtyOf(key) : a.label) : '' },
+            toggleAddon(key) {
+                if (this.isOn(key)) { this.selectedAddons = this.selectedAddons.filter(k => k !== key); delete this.addonQty[key]; return; }
+                this.selectedAddons.push(key);
+                if (this.addonOf(key)?.unit) this.addonQty[key] = this.addonQty[key] || 1;
+            },
+            setQty(key, q) {
+                q = Math.min(200, Math.max(0, parseInt(q, 10) || 0));
+                if (q < 1) { this.selectedAddons = this.selectedAddons.filter(k => k !== key); delete this.addonQty[key]; return; }
+                this.addonQty[key] = q;
+                if (!this.isOn(key)) this.selectedAddons.push(key);
+            },
+            get addonQuantities() { const out = {}; this.selectedAddons.forEach(k => { if (this.addonOf(k)?.unit) out[k] = this.qtyOf(k); }); return out },
+            get extrasSummary() { return this.selectedAddons.map(k => this.addonLineLabel(k)).join(', ') },
             get total() { return this.subtotal + (this.service ? this.service.service_fee : 0) },
             money(n) { return 'R' + Math.round(n).toLocaleString('en-US') },
             fromPrice(key) { const s = this.services[key]; return s ? this.money(s.base_price + s.service_fee) : '' },
@@ -124,7 +149,7 @@ document.addEventListener('alpine:init', function () {
                 // Each step counts once per visit, so going Back and forward again doesn't inflate the funnel.
                 if (!this.reached.includes(n)) {
                     this.reached.push(n);
-                    this.track('quote_step', { step_number: n, step_name: this.stepNames[n - 1], service: this.serviceKey, property_type: this.propertyType, value: Math.round(this.total), currency: 'ZAR' });
+                    this.track('quote_step', { step_number: n, step_name: this.stepNames[n - 1], service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, value: Math.round(this.total), currency: 'ZAR' });
                 }
                 if (this.steps[n - 1] === 'when') this.loadDates();
                 this.$nextTick(() => {
@@ -151,6 +176,7 @@ document.addEventListener('alpine:init', function () {
                     suburbQuery: '', selectedSuburb: '', locationStatus: null, showSuggestions: false,
                     serviceKey: this.cfg.defaultService,
                     propertyType: 'House', bedrooms: 2, bathrooms: 1, extraRooms: 0,
+                    selectedAddons: [], addonQty: {},
                     date: '', slot: '', loadedMonths: [], counts: {}, taken: {},
                     form: { name: '', phone: '', email: '', address: '', website: '' }, photoConsent: false,
                     started: false, reached: [1],
@@ -235,6 +261,7 @@ document.addEventListener('alpine:init', function () {
                             name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(), address: f.address.trim(), suburb: this.selectedSuburb,
                             property_type: this.propertyType, photo_consent: this.photoConsent,
                             bedrooms: this.sizeLabel(this.bedrooms, 5), bathrooms: this.sizeLabel(this.bathrooms, 4), extra_rooms: this.sizeLabel(this.extraRooms, 4),
+                            addons: this.selectedAddons, addon_quantities: this.addonQuantities,
                             booking_type: 'once-off', subtotal: this.subtotal, total: this.total,
                             company_website: f.website,
                         }),
@@ -242,7 +269,7 @@ document.addEventListener('alpine:init', function () {
                     const json = await res.json().catch(() => ({}));
                     if (res.ok && json.status === 'ok') {
                         this.done = true;
-                        this.track('generate_lead', { service: this.serviceKey, property_type: this.propertyType, value: Math.round(this.total), currency: 'ZAR' });
+                        this.track('generate_lead', { service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, value: Math.round(this.total), currency: 'ZAR' });
                         this.$nextTick(() => this.keepInView()); return;
                     }
                     this.track('quote_error', { reason: json.status || ('http_' + res.status), step_number: this.step });

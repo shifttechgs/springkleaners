@@ -58,6 +58,44 @@ class HeroQuoteFormTest extends TestCase
         $this->assertEquals(1910.0, (float) $booking->total);
     }
 
+    public function test_hero_and_app_flows_offer_extras_and_send_them(): void
+    {
+        $hero = \App\Support\QuoteFlow::config('hero');
+        $app = \App\Support\QuoteFlow::config('app');
+
+        foreach ([$hero, $app] as $cfg) {
+            $this->assertContains('extras', $cfg['steps'], 'Both flows ask about extras');
+            $windows = collect($cfg['addons'])->firstWhere('key', 'windows');
+            $this->assertSame([50.0, 'window'], [$windows['price'], $windows['unit']]);
+        }
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('addons', $this->heroState($html));
+        $this->assertStringContainsString('addon_quantities: this.addonQuantities', $html, 'submit() sends the extras');
+        $this->assertStringContainsString('+ this.addonsCost', $html, 'Extras are in the live price');
+        $this->assertStringContainsString('Any extras?', $html);
+    }
+
+    public function test_hero_booking_with_windows_is_charged_per_window(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/book/reserve', [
+            'service' => 'post-construction', 'date' => Carbon::now()->next(Carbon::SATURDAY)->toDateString(), 'time' => Booking::MORNING_SLOT,
+            'name' => 'Hero Client', 'phone' => '082 123 4567', 'email' => 'hero@example.com',
+            'address' => '12 Beach Road', 'suburb' => 'Milnerton', 'property_type' => 'House',
+            'bedrooms' => '2', 'bathrooms' => '1', 'extra_rooms' => '0',
+            'addons' => ['windows', 'balcony'], 'addon_quantities' => ['windows' => 14],
+            'booking_type' => 'once-off', 'subtotal' => 2650, 'total' => 2700,
+        ])->assertOk();
+
+        $booking = Booking::sole();
+        $this->assertSame(['windows', 'balcony'], $booking->addons);
+        $this->assertSame(['windows' => 14], $booking->addon_quantities);
+        $lines = collect(\App\Support\QuotePricing::lineItems($booking))->keyBy('description');
+        $this->assertSame(700.0, $lines['Windows (inside & out) (per window)']['total']);
+    }
+
     public function test_homepage_serves_both_layouts_from_one_url(): void
     {
         $html = $this->get('/')->assertOk()->getContent();

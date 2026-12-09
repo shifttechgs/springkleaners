@@ -99,8 +99,43 @@
             <p class="mt-3 text-[12.5px] text-[#5b6779]">Your price is confirmed with you before we start.</p>
         </section>
 
-        {{-- 3. Suburb: tap one (typing only narrows the list), moves on by itself --}}
-        <section x-show="!done && stepKey === 'where'" x-cloak x-ref="step3" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'"
+        {{-- 3. Extras: windows and glass doors are priced per item, so they carry a count --}}
+        <section x-show="!done && stepKey === 'extras'" x-cloak x-ref="step3" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'">
+            <p class="text-[13px] font-semibold text-[#5b6779]" x-text="service ? service.name : ''"></p>
+            <h2 class="font-display text-[26px] leading-tight text-[#081d3a]">Any extras?</h2>
+            <p class="mt-1 text-[13px] text-[#5b6779]">Windows are priced per window. Nothing extra? Just continue.</p>
+            <div class="mt-4 divide-y divide-[#081d3a]/10 rounded-2xl bg-white">
+                <template x-for="a in addonsList" :key="a.key">
+                    <div>
+                        <button type="button" x-on:click="toggleAddon(a.key)" :aria-pressed="isOn(a.key)" class="press flex w-full items-center gap-3 px-4 py-3.5 text-left">
+                            <span class="grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border-2 transition-colors" :class="isOn(a.key) ? 'border-[#081d3a] bg-[#081d3a]' : 'border-[#081d3a]/25'">
+                                <svg x-show="isOn(a.key)" class="h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-[15px] font-semibold text-[#081d3a]" x-text="a.label"></span>
+                                <span x-show="a.desc" class="block text-[12px] text-[#5b6779]" x-text="a.desc"></span>
+                            </span>
+                            <span class="flex-shrink-0 text-[13px] font-semibold text-[#5b6779]" x-text="addonPriceLabel(a)"></span>
+                        </button>
+                        <div x-show="a.unit && isOn(a.key)" x-cloak class="flex items-center justify-between gap-3 px-4 pb-3.5">
+                            <span class="text-[13px] text-[#5b6779]" x-text="'How many ' + a.unit + 's?'"></span>
+                            <div class="flex items-center gap-2.5">
+                                <button type="button" x-on:click="setQty(a.key, qtyOf(a.key) - 1)" :aria-label="'Fewer ' + a.unit + 's'"
+                                        class="press grid h-11 w-11 place-items-center rounded-full border border-[#081d3a]/15 text-[20px] font-bold text-[#081d3a]">−</button>
+                                <input type="number" min="1" max="200" inputmode="numeric" :value="qtyOf(a.key)" x-on:change="setQty(a.key, $event.target.value)" :aria-label="'Number of ' + a.unit + 's'"
+                                       class="w-14 rounded-xl border border-[#081d3a]/15 bg-white py-2 text-center text-[16px] font-bold text-[#081d3a] focus:border-[#f6e304] focus:outline-none">
+                                <button type="button" x-on:click="setQty(a.key, qtyOf(a.key) + 1)" :aria-label="'More ' + a.unit + 's'"
+                                        class="press grid h-11 w-11 place-items-center rounded-full border border-[#081d3a]/15 text-[20px] font-bold text-[#081d3a]">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <p x-show="!addonsList.length" class="mt-3 text-[13px] text-[#5b6779]">Need windows or other extras? Mention them on WhatsApp after you book.</p>
+        </section>
+
+        {{-- 4. Suburb: tap one (typing only narrows the list), moves on by itself --}}
+        <section x-show="!done && stepKey === 'where'" x-cloak x-ref="step4" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'"
                  x-data="{ find: '' }">
             <h2 class="font-display text-[26px] leading-tight text-[#081d3a]">Where's the clean?</h2>
             <div class="mt-4 grid grid-cols-2 gap-2">
@@ -126,8 +161,8 @@
             <p x-show="locationStatus === 'required'" x-cloak class="mt-3 text-[13px] text-red-600">Pick your suburb to carry on.</p>
         </section>
 
-        {{-- 4. Date & time from real availability --}}
-        <section x-show="!done && stepKey === 'when'" x-cloak x-ref="step4" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'">
+        {{-- 5. Date & time from real availability --}}
+        <section x-show="!done && stepKey === 'when'" x-cloak x-ref="step5" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'">
             <h2 class="font-display text-[26px] leading-tight text-[#081d3a]">When suits you?</h2>
             @php
                 // Upcoming extra open days (config/open_dates.php). Once they've passed, this goes back to weekends only.
@@ -172,12 +207,13 @@
             <p x-show="errors.when" x-cloak class="mt-2 text-[13px] text-red-600">Pick a date and a time.</p>
         </section>
 
-        {{-- 5. Contact details, consent, summary --}}
-        <section x-show="!done && stepKey === 'details'" x-cloak x-ref="step5" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'" class="relative" :aria-busy="submitting ? 'true' : 'false'">
+        {{-- 6. Contact details, consent, summary --}}
+        <section x-show="!done && stepKey === 'details'" x-cloak x-ref="step6" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'" class="relative" :aria-busy="submitting ? 'true' : 'false'">
             <h2 class="font-display text-[26px] leading-tight text-[#081d3a]">Last step: your details</h2>
             <div class="mt-3 rounded-2xl bg-white p-3.5 text-[13.5px]">
                 <p class="font-bold text-[#081d3a]" x-text="service ? service.name : ''"></p>
                 <p class="text-[#5b6779]"><span x-text="whenLabel"></span> · <span x-text="selectedSuburb"></span></p>
+                <p x-show="selectedAddons.length" x-cloak class="mt-0.5 text-[#5b6779]">Extras: <span x-text="extrasSummary"></span></p>
             </div>
             <div class="mt-3 space-y-2.5">
                 @foreach ([

@@ -1,6 +1,6 @@
 @php $quoteFlow = \App\Support\QuoteFlow::config('hero'); @endphp
 @include('partials.quote-flow-script')
-{{-- The instant quote + booking card (4 steps). Used in the homepage hero and, on the mobile app preview, inside
+{{-- The instant quote + booking card (5 steps). Used in the homepage hero and, on the mobile app preview, inside
      the booking sheet. Listens for the window event `open-quote` ({ service }) to preselect a service. --}}
 @if (empty($quoteFlow['services']))
     <div class="bg-[#f6f8fb] rounded-xl p-6 sm:p-7 ring-1 ring-white/30">
@@ -8,8 +8,8 @@
         <x-arrow-button block href="{{ route('booking.show') }}">Start my quote</x-arrow-button>
     </div>
 @else
-{{-- Instant quote + booking in four short steps, right here in the hero: what & where, size (live
-     price), when (real availability), contact. It submits to the same endpoint as the full booking
+{{-- Instant quote + booking in five short steps, right here in the hero: what & where, size (live
+     price), extras (windows, glass doors…), when (real availability), contact. It submits to the same endpoint as the full booking
      form, so slot rules, alerts and emails all apply. Everything goes in quote-safe (@js / Js::from). --}}
 <div x-data="quoteFlow(@js($quoteFlow))" x-on:focusin="start()" x-on:pointerdown="start()"
    x-on:open-quote.window="openWith($event.detail || {})" class="bg-[#f6f8fb] rounded-xl p-6 sm:p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.75)] ring-1 ring-white/30">
@@ -36,7 +36,7 @@
             <div class="min-w-0">
                 <p x-ref="title" tabindex="-1" class="font-display text-[#081d3a] text-[24px] sm:text-[26px] leading-none focus:outline-none" x-text="step > 1 && window.innerWidth < 640 ? 'Your quote' : 'Get your instant quote'">Get your instant quote</p>
                 <p class="hero-form-sub text-[#5b6779] text-[13.5px] mt-2">
-                    <span x-text="'Step ' + step + ' of 4'">Step 1 of 4</span> &middot; <span x-text="stepNames[step - 1]">{{ $quoteFlow['stepNames'][0] }}</span>
+                    <span x-text="'Step ' + step + ' of ' + stepCount">Step 1 of {{ count($quoteFlow['steps']) }}</span> &middot; <span x-text="stepNames[step - 1]">{{ $quoteFlow['stepNames'][0] }}</span>
                 </p>
             </div>
             <div x-show="step > 1" x-cloak class="flex-shrink-0 text-right" aria-live="polite">
@@ -45,13 +45,13 @@
             </div>
         </div>
         <div class="flex gap-1 mt-4 mb-4" aria-hidden="true">
-            @for ($n = 1; $n <= 4; $n++)
+            @for ($n = 1; $n <= count($quoteFlow['steps']); $n++)
                 <span class="h-1 flex-1 rounded-full transition-colors duration-300" :class="{{ $n }} <= step ? 'bg-[#081d3a]' : 'bg-[#081d3a]/12'"></span>
             @endfor
         </div>
 
         {{-- Step 1: where & what --}}
-        <div x-show="step === 1" x-ref="step1" class="space-y-3">
+        <div x-show="stepKey === 'clean'" x-ref="step1" class="space-y-3">
             <div>
                 <label for="hero-suburb" class="block text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Your suburb <span class="text-rose-500">*</span></label>
                 <div class="relative">
@@ -138,7 +138,7 @@
         </div>
 
         {{-- Step 2: size, with the price updating live --}}
-        <div x-show="step === 2" x-cloak x-ref="step2" class="space-y-2.5">
+        <div x-show="stepKey === 'size'" x-cloak x-ref="step2" class="space-y-2.5">
             <template x-for="row in [
                 { key: 'bedrooms', label: 'Bedrooms', min: 1, max: 5 },
                 { key: 'bathrooms', label: 'Bathrooms', min: 1, max: 4 },
@@ -164,8 +164,38 @@
             </p>
         </div>
 
-        {{-- Step 3: real availability --}}
-        <div x-show="step === 3" x-cloak x-ref="step3">
+        {{-- Step 3: extras, priced per item where it applies (windows, glass door panels) --}}
+        <div x-show="stepKey === 'extras'" x-cloak x-ref="step3">
+            <p class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Any extras? <span class="font-normal text-[#5b6779]">Windows are priced per window.</span></p>
+            <div class="max-h-[288px] overflow-y-auto overscroll-contain space-y-1.5 -mx-1 px-1">
+                <template x-for="a in addonsList" :key="a.key">
+                    <div class="bg-white border rounded-lg transition-colors" :class="isOn(a.key) ? 'border-[#081d3a]' : 'border-[#081d3a]/10'">
+                        <button type="button" x-on:click="toggleAddon(a.key)" :aria-pressed="isOn(a.key)" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left">
+                            <span class="w-5 h-5 rounded-md border-2 flex-shrink-0 grid place-items-center transition-colors" :class="isOn(a.key) ? 'bg-[#081d3a] border-[#081d3a]' : 'border-[#081d3a]/25'">
+                                <svg x-show="isOn(a.key)" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <span class="min-w-0 flex-1 text-[#081d3a] text-[13.5px] font-semibold" x-text="a.label"></span>
+                            <span class="flex-shrink-0 text-[#5b6779] text-[12px] font-semibold" x-text="addonPriceLabel(a)"></span>
+                        </button>
+                        <div x-show="a.unit && isOn(a.key)" x-cloak class="flex items-center justify-between gap-2 px-3.5 pb-2.5 -mt-0.5">
+                            <span class="text-[12px] text-[#5b6779]" x-text="'How many ' + a.unit + 's?'"></span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" x-on:click="setQty(a.key, qtyOf(a.key) - 1)" class="w-11 h-11 lg:w-8 lg:h-8 rounded-full border border-[#081d3a]/15 text-[#081d3a] text-[17px] font-bold leading-none hover:border-[#081d3a]" :aria-label="'Fewer ' + a.unit + 's'">−</button>
+                                <input type="number" min="1" max="200" inputmode="numeric" :value="qtyOf(a.key)" x-on:change="setQty(a.key, $event.target.value)" :aria-label="'Number of ' + a.unit + 's'"
+                                       class="w-12 text-center bg-white border border-[#081d3a]/15 rounded-lg py-1 text-[16px] lg:text-[14px] font-bold text-[#081d3a] focus:border-[#f6e304] focus:outline-none">
+                                <button type="button" x-on:click="setQty(a.key, qtyOf(a.key) + 1)" class="w-11 h-11 lg:w-8 lg:h-8 rounded-full border border-[#081d3a]/15 text-[#081d3a] text-[17px] font-bold leading-none hover:border-[#081d3a]" :aria-label="'More ' + a.unit + 's'">+</button>
+                                <span class="w-14 text-right text-[12.5px] font-bold text-[#081d3a]" x-text="money(addonCost(a.key))"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <p x-show="!addonsList.length" class="text-[#5b6779] text-[13px]">Need windows or other extras? Add them in a note on the <a :href="fullFormLink" class="underline">full form</a>.</p>
+            <p class="text-[#5b6779] text-[12px] pt-2">Nothing extra? Just carry on.</p>
+        </div>
+
+        {{-- Step 4: real availability --}}
+        <div x-show="stepKey === 'when'" x-cloak x-ref="step4">
             <p class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Pick a date</p>
             <p x-show="loadingDates" class="flex items-center gap-2 text-[#5b6779] text-[13px] py-3" role="status"><svg class="animate-spin h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg> Checking availability…</p>
             <div x-show="!loadingDates" class="grid grid-cols-4 gap-1.5">
@@ -193,8 +223,8 @@
             <p x-show="errors.when" x-cloak class="mt-2 text-red-600 text-[12.5px]">Please pick a date and a time.</p>
         </div>
 
-        {{-- Step 4: contact, then book --}}
-        <div x-show="step === 4" x-cloak x-ref="step4" class="relative space-y-2.5" :aria-busy="submitting ? 'true' : 'false'">
+        {{-- Step 5: contact, then book --}}
+        <div x-show="stepKey === 'details'" x-cloak x-ref="step5" class="relative space-y-2.5" :aria-busy="submitting ? 'true' : 'false'">
             {{-- Loader: covers the fields while the booking is sent. --}}
             <div x-show="submitting" x-cloak x-transition.opacity.duration.150ms
                  class="absolute -inset-1 z-10 rounded-lg bg-[#f6f8fb]/85 backdrop-blur-[1px] flex flex-col items-center justify-center gap-3 text-[#081d3a]"
@@ -235,6 +265,7 @@
             <p class="text-[#5b6779] text-[12.5px] bg-white border border-[#081d3a]/10 rounded-lg px-3 py-2">
                 <span class="font-semibold text-[#081d3a]" x-text="service ? service.name : ''"></span>
                 &middot; <span x-text="whenLabel"></span> &middot; <span x-text="selectedSuburb"></span>
+                <span x-show="selectedAddons.length" x-cloak class="block mt-0.5">Extras: <span x-text="extrasSummary"></span></span>
             </p>
         </div>
 
@@ -246,10 +277,10 @@
                     class="flex-shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-full border border-[#081d3a]/15 text-[#081d3a] hover:border-[#081d3a] transition-colors disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Back">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             </button>
-            <div class="flex-1" x-show="step < 4">
-                <x-arrow-button block x-on:click="next()"><span x-text="step === 1 ? 'See my price' : (step === 2 ? 'Pick a date' : 'Almost done')">See my price</span></x-arrow-button>
+            <div class="flex-1" x-show="stepKey !== 'details'">
+                <x-arrow-button block x-on:click="next()"><span x-text="{ clean: 'See my price', size: 'Add extras', extras: selectedAddons.length ? 'Pick a date' : 'No extras, pick a date', when: 'Almost done' }[stepKey]">See my price</span></x-arrow-button>
             </div>
-            <div class="flex-1" x-show="step === 4" x-cloak>
+            <div class="flex-1" x-show="stepKey === 'details'" x-cloak>
                 <x-arrow-button block x-on:click="submit()" x-bind:disabled="submitting" x-bind:aria-busy="submitting ? 'true' : 'false'" class="disabled:opacity-80 disabled:cursor-wait">
                     <span class="inline-flex items-center gap-2">
                         <span x-show="submitting" x-cloak class="inline-flex"><svg class="animate-spin h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg></span>
@@ -259,9 +290,9 @@
             </div>
         </div>
         <p class="hero-form-note text-center text-[#5b6779] text-[12px] mt-3">
-            <span x-show="step === 4" x-cloak>No payment now. We confirm every booking with you first.</span>
-            <span x-show="step < 4">Free, no obligation.</span>
-            <a href="{{ route('booking.show') }}" :href="fullFormLink" x-on:click="track('quote_full_form', { step_number: step, service: serviceKey })" class="underline decoration-[#081d3a]/20 underline-offset-2 hover:text-[#081d3a]">Need add-ons or notes? Full form</a>
+            <span x-show="stepKey === 'details'" x-cloak>No payment now. We confirm every booking with you first.</span>
+            <span x-show="stepKey !== 'details'">Free, no obligation.</span>
+            <a href="{{ route('booking.show') }}" :href="fullFormLink" x-on:click="track('quote_full_form', { step_number: step, service: serviceKey })" class="underline decoration-[#081d3a]/20 underline-offset-2 hover:text-[#081d3a]">Need to add notes? Full form</a>
         </p>
     </div>
 </div>
