@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\Cache;
  * live services table (Admin > Services) on the way out, so the text changes the moment the price does.
  * The FillPrices middleware runs fill() over every page.
  *
- *   {price:deep-cleaning}             base price           → R1,800
+ *   {price:deep-cleaning}             "from" price: base + service fee, what a clean of the included size
+ *                                     (2 bed, 1 bath) costs, the same figure the quote card shows → R1,800
+ *   {price:deep-cleaning.base}        base price alone, without the service fee
+ *   {price:deep-cleaning.service_fee} the service fee
  *   {price:deep-cleaning.bedroom}     per extra bedroom    → R100
  *   {price:deep-cleaning.bathroom}    per extra bathroom   → R150
  *   {price:deep-cleaning.extra_room}  per extra room
@@ -31,7 +34,8 @@ class Prices
             return Cache::remember(self::CACHE_KEY, 600, function () {
                 $table = [];
                 foreach (Service::all() as $service) {
-                    $table[$service->slug] = (float) $service->base_price;
+                    $table[$service->slug] = (float) $service->base_price + (float) $service->service_fee;
+                    $table[$service->slug.'.base'] = (float) $service->base_price;
                     $table[$service->slug.'.bedroom'] = (float) $service->bedroom_price;
                     $table[$service->slug.'.bathroom'] = (float) $service->bathroom_price;
                     $table[$service->slug.'.extra_room'] = (float) $service->extra_room_price;

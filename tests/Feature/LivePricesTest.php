@@ -15,7 +15,7 @@ class LivePricesTest extends TestCase
 
     public function test_placeholders_become_live_prices_including_worked_examples(): void
     {
-        Service::where('slug', 'deep-cleaning')->update(['base_price' => 1800, 'bathroom_price' => 150]);
+        Service::where('slug', 'deep-cleaning')->update(['base_price' => 1740, 'service_fee' => 60, 'bathroom_price' => 150]);
         ServiceAddon::where('key', 'windows')->update(['price' => 50]);
         ServiceAddon::where('key', 'sliding-door-panels')->update(['price' => 80]);
         Prices::flush();
@@ -24,6 +24,8 @@ class LivePricesTest extends TestCase
             'From R1,800, R150 per bathroom; 12 windows and 4 panels: R920',
             Prices::fill('From {price:deep-cleaning}, {price:deep-cleaning.bathroom} per bathroom; 12 windows and 4 panels: {price:12*addon.windows + 4*addon.sliding-door-panels}')
         );
+        // The "from" price is what the included size actually costs: base + service fee. The parts are there too.
+        $this->assertSame('R1,740 + R60', Prices::fill('{price:deep-cleaning.base} + {price:deep-cleaning.service_fee}'));
         $this->assertSame('{price:no-such-service}', Prices::fill('{price:no-such-service}'));
     }
 
@@ -31,7 +33,7 @@ class LivePricesTest extends TestCase
     {
         $this->get('/faq')->assertOk();
 
-        Service::where('slug', 'end-of-tenancy')->first()->update(['base_price' => 2345]);
+        Service::where('slug', 'end-of-tenancy')->first()->update(['base_price' => 2285, 'service_fee' => 60]);
 
         $this->get('/faq')->assertOk()->assertSee('From R2,345 for 2 bedrooms');
         $this->get('/blog/end-of-tenancy-cleaning-cost-cape-town')->assertOk()->assertSee('R2,345');

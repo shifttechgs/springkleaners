@@ -35,6 +35,23 @@ class QuotePricing
         return static::automaticLineItems($booking);
     }
 
+    /** The fields of a service's current price that a booking locks in (see Booking::booted). */
+    public const RATE_FIELDS = ['base_price', 'included_bedrooms', 'included_bathrooms', 'bedroom_price', 'bathroom_price', 'extra_room_price', 'service_fee'];
+
+    /** A service's prices as they stand now, or null for an unknown service. */
+    public static function currentRates(?string $slug): ?array
+    {
+        $service = $slug ? Services::find($slug) : null;
+
+        if (! $service) {
+            return null;
+        }
+
+        return collect(static::RATE_FIELDS)->mapWithKeys(fn ($field) => [
+            $field => str_starts_with($field, 'included_') ? (int) ($service[$field] ?? 0) : (float) ($service[$field] ?? 0),
+        ])->all();
+    }
+
     /** True when an admin has edited this quote's lines by hand. */
     public static function isCustom(Booking $booking): bool
     {
@@ -105,7 +122,8 @@ class QuotePricing
      */
     public static function automaticLineItems(Booking $booking): array
     {
-        $service = Services::find($booking->service) ?? [];
+        // The rates locked in when the booking was made; live prices only for a booking that somehow has none.
+        $service = filled($booking->price_rates) ? $booking->price_rates : (static::currentRates($booking->service) ?? []);
         $snapshot = ServiceSnapshot::for($booking);
 
         $bedroomCount = self::BEDROOM_COUNTS[$booking->bedrooms] ?? 0;
@@ -170,6 +188,11 @@ class QuotePricing
                 'unit_price' => (float) $addon['price'],
                 'total' => $qty * (float) $addon['price'],
             ];
+        }
+
+        // A service priced with no separate fee (it's in the base rate) doesn't print a "Service fee R0.00" line.
+        if ((float) ($service['service_fee'] ?? 0) <= 0) {
+            return $items;
         }
 
         $items[] = [

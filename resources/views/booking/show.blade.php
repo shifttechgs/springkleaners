@@ -497,7 +497,7 @@
                                 <button type="button" @click="selectService(slug); errors.service = false"
                                         class="service-pick" :class="selectedService === slug ? 'service-pick-active' : (errors.service ? 'fi-error' : '')">
                                     <span class="sp-name block" x-text="svc.name"></span>
-                                    <span class="sp-sub block" x-text="'From R' + svc.base_price.toLocaleString()"></span>
+                                    <span class="sp-sub block" x-text="'From R' + (svc.base_price + svc.service_fee).toLocaleString()"></span>
                                 </button>
                             </template>
                         </div>

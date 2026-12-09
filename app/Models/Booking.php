@@ -115,11 +115,25 @@ class Booking extends Model
             : 'We only take bookings on Saturdays and Sundays — pick a weekend date.';
     }
 
+    /**
+     * The service rates a booking is priced at (base price, included rooms, per-room prices, service fee), locked in
+     * when it is made, so changing prices in Admin > Services only affects new bookings. Taken again if an admin
+     * moves the booking to a different service.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Booking $booking) {
+            if (blank($booking->price_rates) || $booking->isDirty('service')) {
+                $booking->price_rates = \App\Support\QuotePricing::currentRates($booking->service);
+            }
+        });
+    }
+
     protected $fillable = [
         'client_id', 'service', 'date', 'time', 'name', 'phone', 'address', 'suburb',
         'property_type', 'bedrooms', 'bathrooms', 'extra_rooms', 'last_cleaned',
         'floor_types', 'pets', 'notes', 'access_instructions', 'parking', 'photo_consent',
-        'addons', 'addon_quantities', 'service_snapshot', 'booking_type', 'frequency', 'subtotal', 'total',
+        'addons', 'addon_quantities', 'service_snapshot', 'price_rates', 'booking_type', 'frequency', 'subtotal', 'total',
         'status', 'quoted_price', 'admin_notes', 'accepted_token',
         'quote_sent_at', 'accepted_at', 'quote_items', 'quote_edited_at',
         'invoice_number', 'invoiced_at', 'invoice_revised_at', 'invoice_sent_at', 'payment_status', 'payment_method', 'paid_at',
@@ -132,6 +146,7 @@ class Booking extends Model
         'addons' => 'array',
         'addon_quantities' => 'array',
         'service_snapshot' => 'array',
+        'price_rates' => 'array',
         'pets' => 'boolean',
         'photo_consent' => 'boolean',
         'subtotal' => 'decimal:2',

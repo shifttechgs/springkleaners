@@ -39,7 +39,7 @@ class Services
     /** "R1,800": a service's live starting price for marketing cards (see App\Support\Prices). */
     public static function fromPrice(string $slug): string
     {
-        return Prices::money(Prices::get($slug) ?? (float) config("cleaning_services.list.$slug.base_price", 0));
+        return Prices::money(Prices::get($slug) ?? (float) config("cleaning_services.list.$slug.base_price", 0) + (float) config("cleaning_services.list.$slug.service_fee", 0));
     }
 
     public static function bookable(): array
