@@ -200,6 +200,8 @@
         get addonsCost() { return this.selectedAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
         get subtotal() { return this.service.base_price + this.extraBedroomCost + this.extraBathroomCost + this.extraRoomsCost + this.addonsCost },
         get total() { return this.subtotal + this.service.service_fee },
+        // 5+ bedrooms: no automatic price, we send a custom quote (Booking::CUSTOM_QUOTE_BEDROOMS).
+        get customQuote() { return this.form.bedrooms === '5+' },
 
         toggleAddon(key) {
             if (this.selectedAddons.includes(key)) { this.selectedAddons = this.selectedAddons.filter(k => k !== key); }
@@ -374,8 +376,8 @@
                     addon_quantities: this.unitAddonQuantities,
                     booking_type: this.bookingType,
                     frequency: this.bookingType === 'recurring' ? this.frequency : null,
-                    subtotal: this.subtotal,
-                    total: this.total,
+                    subtotal: this.customQuote ? null : this.subtotal,
+                    total: this.customQuote ? null : this.total,
                     company_website: this.form.website,
                 }),
             })
@@ -530,6 +532,7 @@
                                 <option value="4">4 Bedrooms</option>
                                 <option value="5+">5+ Bedrooms</option>
                             </select>
+                            <p x-show="customQuote" x-cloak class="mt-1.5 text-[#081d3a] text-[12px] font-semibold">5+ bedrooms gets a custom quote — we'll send your price.</p>
                         </div>
                         <div>
                             <label class="fl">Bathrooms</label>
@@ -905,7 +908,7 @@
                         <button type="button" @click="submitForm()" :disabled="checkingDate"
                                 class="inline-flex items-center gap-2 bg-[#f6e304] text-[#081d3a] font-bold px-6 py-3.5 rounded-full hover:bg-yellow-300 active:scale-95 transition-all text-[14px] shadow-lg disabled:opacity-60 disabled:cursor-wait">
                             <svg x-show="!checkingDate" class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h4m3 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            <span x-text="checkingDate ? 'Checking availability…' : 'Get My Instant Quote'"></span>
+                            <span x-text="checkingDate ? 'Checking availability…' : (customQuote ? 'Request My Custom Quote' : 'Get My Instant Quote')"></span>
                         </button>
                     </div>
                 </div>
@@ -951,7 +954,12 @@
                         </div>
                     </div>
 
-                    <div class="pt-5">
+                    <div x-show="customQuote" x-cloak class="mt-5 bg-[#f8f9fc] rounded-2xl p-5">
+                        <p class="text-[#081d3a] font-black text-[15px]">Custom quote</p>
+                        <p class="text-[#5b6779] text-[12.5px] mt-1.5 leading-relaxed">Homes with 5 or more bedrooms get a custom quote. Send your request with your date and we'll come back with your price for sign-off. Nothing is confirmed until you approve it.</p>
+                    </div>
+
+                    <div x-show="!customQuote" class="pt-5">
                         <p class="fs-label mb-3">Price breakdown</p>
                         <div class="space-y-2 text-[13.5px]">
                             <div class="flex items-center justify-between">
@@ -983,7 +991,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-5 bg-[#f8f9fc] rounded-2xl p-5">
+                    <div x-show="!customQuote" class="mt-5 bg-[#f8f9fc] rounded-2xl p-5">
                         <div class="flex items-center justify-between">
                             <span class="text-[#081d3a] font-black text-[15px]">Estimated total</span>
                             <span class="text-[#081d3a] font-black text-[26px] tracking-tight" x-text="'R' + total.toLocaleString()"></span>

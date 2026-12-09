@@ -96,7 +96,8 @@
                     </div>
                 </template>
             </div>
-            <p class="mt-3 text-[12.5px] text-[#5b6779]">Your price is confirmed with you before we start.</p>
+            <p x-show="customQuote" x-cloak class="mt-3 rounded-xl bg-white px-3.5 py-2.5 text-[13px] text-[#081d3a]"><b>5+ bedrooms gets a custom quote.</b> Carry on to pick your date and we'll send your price for sign-off.</p>
+            <p x-show="!customQuote" class="mt-3 text-[12.5px] text-[#5b6779]">Your price is confirmed with you before we start.</p>
         </section>
 
         {{-- 3. Extras: windows and glass doors are priced per item, so they carry a count --}}
@@ -244,7 +245,8 @@
             </div>
             <h2 x-ref="title" tabindex="-1" class="font-display text-[26px] leading-tight text-[#081d3a] focus:outline-none">Booking request sent!</h2>
             <p class="mt-2 text-[14px] text-[#5b6779]" x-text="(service ? service.name : '') + ' · ' + whenLabel"></p>
-            <p class="mt-1 text-[22px] font-bold text-[#081d3a]" x-text="money(total)"></p>
+            <p class="mt-1 text-[22px] font-bold text-[#081d3a]" x-text="priceLabel"></p>
+            <p x-show="customQuote" x-cloak class="mt-1 text-[13.5px] text-[#5b6779]">We'll send your price for a home this size shortly.</p>
             <p class="mt-3 text-[13.5px] text-[#5b6779]">We'll confirm on WhatsApp shortly. A confirmation email is on its way to <b class="text-[#081d3a]" x-text="form.email"></b>.</p>
         </section>
     </div>
@@ -255,14 +257,14 @@
             <div class="flex w-full items-center gap-3">
                 <div class="min-w-0 flex-1" x-show="service">
                     <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5b6779]">Your price</p>
-                    <p class="text-[22px] font-extrabold leading-none text-[#081d3a]" x-text="money(total)"></p>
+                    <p class="font-extrabold leading-none text-[#081d3a]" :class="customQuote ? 'text-[18px]' : 'text-[22px]'" x-text="priceLabel"></p>
                 </div>
                 <button type="button" x-show="stepKey !== 'details'" x-on:click="next()"
                         class="press flex-shrink-0 rounded-full bg-[#f6e304] px-7 py-3.5 text-[15px] font-bold text-[#081d3a]">Continue</button>
                 <button type="button" x-show="stepKey === 'details'" x-on:click="submit()" :disabled="submitting"
                         class="press flex flex-shrink-0 items-center gap-2 rounded-full bg-[#081d3a] px-6 py-3.5 text-[15px] font-bold text-white disabled:opacity-80">
                     <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg>
-                    <span x-text="submitting ? 'Booking…' : 'Book now'"></span>
+                    <span x-text="submitting ? 'Booking…' : (customQuote ? 'Request quote' : 'Book now')"></span>
                 </button>
             </div>
         </template>

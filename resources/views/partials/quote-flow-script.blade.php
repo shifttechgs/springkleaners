@@ -74,6 +74,9 @@ document.addEventListener('alpine:init', function () {
             get addonQuantities() { const out = {}; this.selectedAddons.forEach(k => { if (this.addonOf(k)?.unit) out[k] = this.qtyOf(k); }); return out },
             get extrasSummary() { return this.selectedAddons.map(k => this.addonLineLabel(k)).join(', ') },
             get total() { return this.subtotal + (this.service ? this.service.service_fee : 0) },
+            // 5+ bedrooms: no automatic price, we send a custom quote (Booking::CUSTOM_QUOTE_BEDROOMS).
+            get customQuote() { return this.bedrooms >= 5 },
+            get priceLabel() { return this.customQuote ? 'Custom quote' : this.money(this.total) },
             money(n) { return 'R' + Math.round(n).toLocaleString('en-US') },
             fromPrice(key) { const s = this.services[key]; return s ? this.money(s.base_price + s.service_fee) : '' },
             sizeLabel(n, max) { return n >= max ? max + '+' : String(n) },
@@ -149,7 +152,7 @@ document.addEventListener('alpine:init', function () {
                 // Each step counts once per visit, so going Back and forward again doesn't inflate the funnel.
                 if (!this.reached.includes(n)) {
                     this.reached.push(n);
-                    this.track('quote_step', { step_number: n, step_name: this.stepNames[n - 1], service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, value: Math.round(this.total), currency: 'ZAR' });
+                    this.track('quote_step', { step_number: n, step_name: this.stepNames[n - 1], service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, custom_quote: this.customQuote, value: this.customQuote ? 0 : Math.round(this.total), currency: 'ZAR' });
                 }
                 if (this.steps[n - 1] === 'when') this.loadDates();
                 this.$nextTick(() => {
@@ -262,14 +265,14 @@ document.addEventListener('alpine:init', function () {
                             property_type: this.propertyType, photo_consent: this.photoConsent,
                             bedrooms: this.sizeLabel(this.bedrooms, 5), bathrooms: this.sizeLabel(this.bathrooms, 4), extra_rooms: this.sizeLabel(this.extraRooms, 4),
                             addons: this.selectedAddons, addon_quantities: this.addonQuantities,
-                            booking_type: 'once-off', subtotal: this.subtotal, total: this.total,
+                            booking_type: 'once-off', subtotal: this.customQuote ? null : this.subtotal, total: this.customQuote ? null : this.total,
                             company_website: f.website,
                         }),
                     });
                     const json = await res.json().catch(() => ({}));
                     if (res.ok && json.status === 'ok') {
                         this.done = true;
-                        this.track('generate_lead', { service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, value: Math.round(this.total), currency: 'ZAR' });
+                        this.track('generate_lead', { service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, custom_quote: this.customQuote, value: this.customQuote ? 0 : Math.round(this.total), currency: 'ZAR' });
                         this.$nextTick(() => this.keepInView()); return;
                     }
                     this.track('quote_error', { reason: json.status || ('http_' + res.status), step_number: this.step });

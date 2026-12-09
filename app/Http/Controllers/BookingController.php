@@ -124,6 +124,10 @@ class BookingController extends Controller
         ]);
 
         $data = [...$data, ...Services::normaliseAddonSelection($data['addons'] ?? [], $data['addon_quantities'] ?? [])];
+        // 5+ bedrooms is a custom quote: no price until an admin sets one, whatever the browser sent.
+        if (($data['bedrooms'] ?? null) === Booking::CUSTOM_QUOTE_BEDROOMS) {
+            $data['subtotal'] = $data['total'] = null;
+        }
         // Before & after photos only with an explicit tick; anything else (missing, null, false) means no.
         $data['photo_consent'] = (bool) ($data['photo_consent'] ?? false);
 

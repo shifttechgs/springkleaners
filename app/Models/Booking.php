@@ -19,6 +19,14 @@ class Booking extends Model
 
     public const DAILY_CAPACITY = 2;
 
+    /** Homes this size get a custom quote: no automatic price online, the admin sets it when sending the quote. */
+    public const CUSTOM_QUOTE_BEDROOMS = '5+';
+
+    public function isCustomQuoteSize(): bool
+    {
+        return $this->bedrooms === self::CUSTOM_QUOTE_BEDROOMS;
+    }
+
     /**
      * The slot a stored time belongs to. Older bookings were saved with single times ("9:00 AM", "2:00 PM"),
      * so anything before noon counts as the morning slot and anything from noon on as the afternoon slot.

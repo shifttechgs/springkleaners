@@ -79,7 +79,10 @@
         @endif
 
         <div class="mt-4 space-y-2">
-            @if (! $quoteUrl)
+            @if (! $quoteUrl && ($booking->quoted_price ?? $booking->total) === null)
+                {{-- No price yet (e.g. a 5+ bedroom custom quote): never offer a one-tap R0 quote. --}}
+                <button type="button" class="btn-gold w-full" x-on:click="sheet = 'price'">{{ $booking->isCustomQuoteSize() ? 'Custom quote (5+ bed): set the price' : 'Set the price to send a quote' }}</button>
+            @elseif (! $quoteUrl)
                 <form method="POST" action="{{ route('admin.bookings.send-quote', $booking) }}">
                     @csrf
                     <input type="hidden" name="quoted_price" value="{{ $price }}">

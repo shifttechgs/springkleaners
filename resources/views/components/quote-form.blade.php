@@ -25,7 +25,8 @@
         </div>
         <p class="font-display text-[#081d3a] text-[24px] leading-tight">Booking request sent!</p>
         <p class="text-[#5b6779] text-[14px] mt-2" x-text="(service ? service.name : '') + ' · ' + whenLabel"></p>
-        <p class="text-[#081d3a] font-bold text-[20px] mt-1" x-text="money(total)"></p>
+        <p class="text-[#081d3a] font-bold text-[20px] mt-1" x-text="priceLabel"></p>
+        <p x-show="customQuote" x-cloak class="text-[#5b6779] text-[13px] mt-1">We'll send your price for a home this size shortly.</p>
         <p class="text-[#5b6779] text-[13.5px] mt-3">We'll confirm on WhatsApp shortly, and a confirmation email is on its way to <span class="font-semibold text-[#081d3a]" x-text="form.email"></span>.</p>
         <a href="{{ \App\Support\WhatsApp::link() }}" :href="@js(\App\Support\WhatsApp::base()) + encodeURIComponent('Hi SpringKleaners, I just booked ' + (service ? service.name : 'a clean') + ' for ' + whenLabel + ' in ' + selectedSuburb + '. My name is ' + form.name.trim() + '.')" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 mt-5 bg-[#25d366] text-[#081d3a] font-bold px-5 py-3 rounded-full text-[14px] hover:bg-[#20bd5a] transition-colors">WhatsApp us</a>
     </div>
@@ -41,7 +42,7 @@
             </div>
             <div x-show="step > 1" x-cloak class="flex-shrink-0 text-right" aria-live="polite">
                 <p class="text-[#5b6779] text-[11px] font-semibold uppercase tracking-wider">Your price</p>
-                <p class="text-[#081d3a] font-extrabold text-[22px] leading-none mt-0.5" x-text="money(total)"></p>
+                <p class="text-[#081d3a] font-extrabold leading-none mt-0.5" :class="customQuote ? 'text-[17px]' : 'text-[22px]'" x-text="priceLabel"></p>
             </div>
         </div>
         <div class="flex gap-1 mt-4 mb-4" aria-hidden="true">
@@ -158,7 +159,10 @@
                     </div>
                 </div>
             </template>
-            <p class="text-[#5b6779] text-[12px] pt-1">
+            <p x-show="customQuote" x-cloak class="text-[#081d3a] text-[12.5px] bg-white border border-[#081d3a]/10 rounded-lg px-3 py-2">
+                <span class="font-semibold">5+ bedrooms gets a custom quote.</span> Carry on to pick your date and we'll send your price for sign-off before anything is confirmed.
+            </p>
+            <p x-show="!customQuote" class="text-[#5b6779] text-[12px] pt-1">
                 <span x-text="service ? service.name : ''"></span> &middot; includes the
                 <span x-text="service ? money(service.service_fee) : ''"></span> service fee. Your price is confirmed before we start — never without your sign-off.
             </p>
@@ -284,7 +288,7 @@
                 <x-arrow-button block x-on:click="submit()" x-bind:disabled="submitting" x-bind:aria-busy="submitting ? 'true' : 'false'" class="disabled:opacity-80 disabled:cursor-wait">
                     <span class="inline-flex items-center gap-2">
                         <span x-show="submitting" x-cloak class="inline-flex"><svg class="animate-spin h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"></circle><path d="M22 12a10 10 0 00-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg></span>
-                        <span x-text="submitting ? 'Booking…' : 'Book now · ' + money(total)">Book now</span>
+                        <span x-text="submitting ? 'Booking…' : (customQuote ? 'Request my quote' : 'Book now · ' + money(total))">Book now</span>
                     </span>
                 </x-arrow-button>
             </div>

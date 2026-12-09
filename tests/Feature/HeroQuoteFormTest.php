@@ -44,17 +44,18 @@ class HeroQuoteFormTest extends TestCase
         Mail::fake();
         $saturday = Carbon::now()->next(Carbon::SATURDAY)->toDateString();
 
-        // Same payload shape the hero's submit() sends (5+ / 4+ sizes, a slot label, totals).
+        // Same payload shape the hero's submit() sends (4+ bathrooms label, a slot label, totals). 5+ bedrooms is a
+        // custom quote with no price: see CustomQuoteForLargeHomesTest.
         $this->postJson('/book/reserve', [
             'service' => 'deep-cleaning', 'date' => $saturday, 'time' => Booking::AFTERNOON_SLOT,
             'name' => 'Hero Client', 'phone' => '082 123 4567', 'email' => 'hero@example.com',
             'address' => '12 Beach Road', 'suburb' => 'Milnerton', 'property_type' => 'House',
-            'bedrooms' => '5+', 'bathrooms' => '4+', 'extra_rooms' => '1',
+            'bedrooms' => '4', 'bathrooms' => '4+', 'extra_rooms' => '1',
             'booking_type' => 'once-off', 'subtotal' => 1880, 'total' => 1910,
         ])->assertOk()->assertJson(['status' => 'ok']);
 
         $booking = Booking::sole();
-        $this->assertSame(['5+', '4+', '1', Booking::AFTERNOON_SLOT, 'Milnerton'], [$booking->bedrooms, $booking->bathrooms, $booking->extra_rooms, $booking->time, $booking->suburb]);
+        $this->assertSame(['4', '4+', '1', Booking::AFTERNOON_SLOT, 'Milnerton'], [$booking->bedrooms, $booking->bathrooms, $booking->extra_rooms, $booking->time, $booking->suburb]);
         $this->assertEquals(1910.0, (float) $booking->total);
     }
 
