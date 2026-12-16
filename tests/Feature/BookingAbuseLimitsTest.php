@@ -124,4 +124,22 @@ class BookingAbuseLimitsTest extends TestCase
             $this->get($url)->assertOk()->assertSee('x-model="form.website"', false);
         }
     }
+
+    public function test_the_honeypot_does_not_look_like_a_field_browsers_autofill(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        foreach (['/book', '/'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+
+            preg_match_all('#<div class="absolute -left-\[9999px\][^>]*>(.*?)</div>#s', $html, $traps);
+            $this->assertNotEmpty($traps[1], "No honeypot on {$url}");
+
+            foreach ($traps[1] as $trap) {
+                // Autofill matches on words like these in the label/id/name: a filled trap drops a real booking.
+                $this->assertDoesNotMatchRegularExpression('/website|company|url|email|phone|name|address/i', strip_tags($trap).' '.implode(' ', preg_match_all('/(?:id|for|name)="([^"]*)"/', $trap, $m) ? $m[1] : []));
+                $this->assertStringContainsString('data-1p-ignore', $trap);
+            }
+        }
+    }
 }

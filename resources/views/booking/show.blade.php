@@ -624,10 +624,12 @@
                                 Please enter a phone number
                             </p>
                         </div>
-                        {{-- Honeypot: hidden from people and screen readers; only bots fill it (BookingController::HONEYPOT_FIELD) --}}
+                        {{-- Honeypot: hidden from people and screen readers; only bots fill it (BookingController::HONEYPOT_FIELD). Its label and id
+                             must not look like a website/company field: browsers and password managers autofill those, which silently
+                             threw away real bookings. --}}
                         <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
-                            <label for="book-company-website">Company website</label>
-                            <input id="book-company-website" type="text" x-model="form.website" tabindex="-1" autocomplete="off">
+                            <label for="book-hp-field">Leave this empty</label>
+                            <input id="book-hp-field" type="text" x-model="form.website" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
                         </div>
                         <div>
                             <label class="fl">Email <span class="req">*</span></label>

@@ -262,10 +262,12 @@
                            class="w-full bg-white border rounded-lg px-3.5 py-2.5 text-[#081d3a] text-[16px] lg:text-[14px] placeholder-[#081d3a]/35 focus:border-[#f6e304] focus:outline-none" :class="errors.phone ? 'border-red-400' : 'border-[#081d3a]/15'">
                 </div>
             </div>
-            {{-- Honeypot: hidden from people and screen readers; only bots fill it (BookingController::HONEYPOT_FIELD) --}}
+            {{-- Honeypot: hidden from people and screen readers; only bots fill it (BookingController::HONEYPOT_FIELD). Its label and id
+                             must not look like a website/company field: browsers and password managers autofill those, which silently
+                             threw away real bookings. --}}
             <div class="absolute -left-[9999px] w-px h-px overflow-hidden" aria-hidden="true">
-                <label for="hero-company-website">Company website</label>
-                <input id="hero-company-website" type="text" x-model="form.website" tabindex="-1" autocomplete="off">
+                <label for="hero-hp-field">Leave this empty</label>
+                <input id="hero-hp-field" type="text" x-model="form.website" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
             </div>
             <div>
                 <label for="hero-email" class="block text-[#081d3a]/80 text-[13px] mb-1 font-semibold">Email <span class="text-rose-500">*</span></label>
