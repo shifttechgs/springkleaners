@@ -51,6 +51,23 @@
                           class="w-full bg-white border border-line rounded-xl px-3.5 py-2.5 text-[13px] text-ink focus:border-navy focus:outline-none transition-colors">{{ old('inclusions') }}</textarea>
             </div>
 
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-label text-[11px] uppercase tracking-wider mb-1.5 font-semibold">Priced by</label>
+                    <select name="pricing" class="w-full bg-white border border-line rounded-xl px-3.5 py-2.5 text-[13px] text-ink focus:border-navy focus:outline-none transition-colors cursor-pointer">
+                        <option value="rooms" @selected(old('pricing', 'rooms') === 'rooms')>Rooms: base price + bedrooms / bathrooms</option>
+                        <option value="items" @selected(old('pricing', 'rooms') === 'items')>Items: windows &amp; glass door panels only</option>
+                    </select>
+                    <p class="text-muted text-[11px] mt-1">"Items" services ignore the base price and room prices.</p>
+                </div>
+                <div>
+                    <label class="block text-label text-[11px] uppercase tracking-wider mb-1.5 font-semibold">Minimum Call-out (R)</label>
+                    <input type="number" step="0.01" min="0" name="minimum_price" value="{{ old('minimum_price', 0) }}"
+                           class="w-full bg-white border border-line rounded-xl px-3.5 py-2.5 text-[13px] text-ink focus:border-navy focus:outline-none transition-colors">
+                    <p class="text-muted text-[11px] mt-1">Smaller jobs are charged this. 0 = no minimum.</p>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-label text-[11px] uppercase tracking-wider mb-1.5 font-semibold">Base Price (R)</label>

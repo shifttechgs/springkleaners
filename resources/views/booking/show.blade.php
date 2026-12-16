@@ -129,6 +129,12 @@
         services: {{ Illuminate\Support\Js::from($services) }},
         selectedService: {{ Illuminate\Support\Js::from($selectedSlug) }},
         get service() { return this.services[this.selectedService]; },
+        // Window Cleaning: no rooms, priced only from the windows and glass door panels, with a minimum call-out.
+        get itemPriced() { return !!this.service && this.service.pricing === 'items' },
+        fromAmount(svc) { return svc.pricing === 'items' ? svc.minimum_price : svc.base_price + svc.service_fee },
+        // The extras this service offers, and the chosen ones it prices (a per-item service only takes per-item ones).
+        get visibleAddons() { return this.itemPriced ? this.addonsList.filter(a => a.unit) : this.addonsList },
+        get activeAddons() { return this.selectedAddons.filter(k => this.visibleAddons.some(a => a.key === k)) },
         addonsList: {{ Illuminate\Support\Js::from($addons) }},
         suburbs: {{ Illuminate\Support\Js::from(config('served_suburbs')) }},
         suburbQuery: '', filteredSuburbs: [], showSuggestions: false, selectedSuburb: '', locationStatus: null,
@@ -156,7 +162,7 @@
             this.addonQty[key] = q;
             if (!this.selectedAddons.includes(key)) this.selectedAddons.push(key);
         },
-        get unitAddonQuantities() { const out = {}; this.selectedAddons.forEach(k => { if (this.isUnitAddon(k)) out[k] = this.qtyOf(k); }); return out },
+        get unitAddonQuantities() { const out = {}; this.activeAddons.forEach(k => { if (this.isUnitAddon(k)) out[k] = this.qtyOf(k); }); return out },
         bookingType: 'once-off', frequency: 'Weekly',
         calMonth: (new Date()).getMonth(), calYear: (new Date()).getFullYear(),
         selectedDate: null, selectedTime: null,
@@ -197,11 +203,13 @@
         get extraBedroomCost() { return Math.max(0, this.bedroomCount - this.service.included_bedrooms) * this.service.bedroom_price },
         get extraBathroomCost() { return Math.max(0, this.bathroomCount - this.service.included_bathrooms) * this.service.bathroom_price },
         get extraRoomsCost() { return this.extraRoomsCount * this.service.extra_room_price },
-        get addonsCost() { return this.selectedAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
-        get subtotal() { return this.service.base_price + this.extraBedroomCost + this.extraBathroomCost + this.extraRoomsCost + this.addonsCost },
-        get total() { return this.subtotal + this.service.service_fee },
+        get addonsCost() { return this.activeAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
+        get subtotal() { return this.itemPriced ? this.addonsCost : this.service.base_price + this.extraBedroomCost + this.extraBathroomCost + this.extraRoomsCost + this.addonsCost },
+        get total() { return Math.max(this.subtotal + this.service.service_fee, this.service.minimum_price || 0) },
+        // The windows and panels chosen come to less than the minimum call-out, so the minimum is charged.
+        get minimumTopUp() { return Math.max(0, (this.service.minimum_price || 0) - (this.subtotal + this.service.service_fee)) },
         // 5+ bedrooms: no automatic price, we send a custom quote (Booking::CUSTOM_QUOTE_BEDROOMS).
-        get customQuote() { return this.form.bedrooms === '5+' },
+        get customQuote() { return !this.itemPriced && this.form.bedrooms === '5+' },
 
         toggleAddon(key) {
             if (this.selectedAddons.includes(key)) { this.selectedAddons = this.selectedAddons.filter(k => k !== key); }
@@ -287,7 +295,7 @@
         get selectedDateLabel() { return this.selectedDate ? this.selectedDate.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''; },
         get selectedDateBookedCount() { return this.selectedDate ? (this.availability[this.dateISO(this.selectedDate)] || 0) : 0; },
 
-        errors: { name: false, phone: false, email: false, address: false, suburb: false, service: false, dateTime: false },
+        errors: { name: false, phone: false, email: false, address: false, suburb: false, service: false, addons: false, dateTime: false },
 
         validateStep1() {
             this.errors.name = !this.form.name.trim();
@@ -297,7 +305,8 @@
             this.errors.service = !this.selectedService || !this.services[this.selectedService];
             if (this.suburbQuery.trim()) { this.checkLocation(); } else { this.locationStatus = null; }
             this.errors.suburb = !this.suburbQuery.trim() || this.locationStatus !== 'valid';
-            return !this.errors.name && !this.errors.phone && !this.errors.email && !this.errors.address && !this.errors.service && !this.errors.suburb;
+            this.errors.addons = this.itemPriced && !this.activeAddons.length;
+            return !this.errors.name && !this.errors.phone && !this.errors.email && !this.errors.address && !this.errors.service && !this.errors.suburb && !this.errors.addons;
         },
         validateStep2() {
             this.errors.dateTime = !this.selectedDate || !this.selectedTime;
@@ -372,7 +381,7 @@
                     access_instructions: this.form.accessInstructions,
                     parking: this.form.parking,
                     photo_consent: this.form.photoConsent,
-                    addons: this.selectedAddons,
+                    addons: this.activeAddons,
                     addon_quantities: this.unitAddonQuantities,
                     booking_type: this.bookingType,
                     frequency: this.bookingType === 'recurring' ? this.frequency : null,
@@ -499,7 +508,7 @@
                                 <button type="button" @click="selectService(slug); errors.service = false"
                                         class="service-pick" :class="selectedService === slug ? 'service-pick-active' : (errors.service ? 'fi-error' : '')">
                                     <span class="sp-name block" x-text="svc.name"></span>
-                                    <span class="sp-sub block" x-text="'From R' + (svc.base_price + svc.service_fee).toLocaleString()"></span>
+                                    <span class="sp-sub block" x-text="'From R' + fromAmount(svc).toLocaleString()"></span>
                                 </button>
                             </template>
                         </div>
@@ -522,7 +531,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                    <div x-show="!itemPriced" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
                         <div>
                             <label class="fl">Bedrooms</label>
                             <select x-model="form.bedrooms" aria-label="Bedrooms" class="fi cursor-pointer">
@@ -555,7 +564,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-5">
+                    <div x-show="!itemPriced" class="mb-5">
                         <label class="fl">When was it last professionally cleaned?</label>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" @click="form.lastCleaned = 'Never / unsure'" :class="form.lastCleaned === 'Never / unsure' ? 'pill-active' : ''" class="pill-btn">Never / unsure</button>
@@ -565,7 +574,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-5">
+                    <div x-show="!itemPriced" class="mb-5">
                         <label class="fl">Main flooring type(s) <span class="normal-case tracking-normal text-[#5b6779]">(select all that apply)</span></label>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="ft in floorTypeOptions" :key="ft">
@@ -677,11 +686,14 @@
 
                     <div class="h-px bg-[#edf0f5] mb-7"></div>
 
-                    <p class="fs-label mb-1">Add-on extras</p>
-                    <p class="text-[#5b6779] text-[13px] mb-4">Optional — added to your estimate below.</p>
+                    <p class="fs-label mb-1" x-text="itemPriced ? 'Windows & glass doors' : 'Add-on extras'">Add-on extras</p>
+                    <p x-show="!itemPriced" class="text-[#5b6779] text-[13px] mb-4">Optional — added to your estimate below.</p>
+                    <p x-show="itemPriced" x-cloak class="text-[13px] mb-4" :class="errors.addons ? 'text-rose-600 font-semibold' : 'text-[#5b6779]'">
+                        Tick what you need cleaned and say how many. <span x-text="'R' + (service ? service.minimum_price : 0).toLocaleString()"></span> minimum call-out.
+                    </p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-                        <template x-for="addon in addonsList" :key="addon.key">
+                        <template x-for="addon in visibleAddons" :key="addon.key">
                             <div @click="toggleAddon(addon.key)" class="addon-card" :class="selectedAddons.includes(addon.key) ? 'addon-active' : ''">
                                 <div class="flex items-start gap-3">
                                     <div class="w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors"
@@ -707,7 +719,7 @@
                         </template>
                     </div>
 
-                    <p x-show="errors.name || errors.phone || errors.email || errors.address || errors.suburb || errors.service" x-cloak
+                    <p x-show="errors.name || errors.phone || errors.email || errors.address || errors.suburb || errors.service || errors.addons" x-cloak
                        class="flex items-center gap-2 bg-rose-50 text-rose-600 text-[13px] font-semibold rounded-lg px-4 py-3 mb-4">
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
                         Please fill in the highlighted fields above to continue.
@@ -860,9 +872,13 @@
                             </div>
                             <div class="grid grid-cols-2 gap-y-2 text-[13.5px]">
                                 <span class="text-[#5b6779]">Property type</span><span class="text-[#081d3a] font-semibold" x-text="form.propertyType"></span>
-                                <span class="text-[#5b6779]">Bedrooms</span><span class="text-[#081d3a] font-semibold" x-text="form.bedrooms"></span>
-                                <span class="text-[#5b6779]">Bathrooms</span><span class="text-[#081d3a] font-semibold" x-text="form.bathrooms"></span>
-                                <span class="text-[#5b6779]">Flooring</span><span class="text-[#081d3a] font-semibold" x-text="form.floorTypes.length ? form.floorTypes.join(', ') : 'Not specified'"></span>
+                                <template x-if="!itemPriced">
+                                    <div class="contents">
+                                        <span class="text-[#5b6779]">Bedrooms</span><span class="text-[#081d3a] font-semibold" x-text="form.bedrooms"></span>
+                                        <span class="text-[#5b6779]">Bathrooms</span><span class="text-[#081d3a] font-semibold" x-text="form.bathrooms"></span>
+                                        <span class="text-[#5b6779]">Flooring</span><span class="text-[#081d3a] font-semibold" x-text="form.floorTypes.length ? form.floorTypes.join(', ') : 'Not specified'"></span>
+                                    </div>
+                                </template>
                                 <span class="text-[#5b6779]">Pets on premises</span><span class="text-[#081d3a] font-semibold" x-text="form.pets ? 'Yes' : 'No'"></span>
                                 <span class="text-[#5b6779]">Before &amp; after photos</span><span class="text-[#081d3a] font-semibold" x-text="form.photoConsent ? 'Yes' : 'No'"></span>
                             </div>
@@ -879,12 +895,12 @@
 
                         <div class="border border-[#edf0f5] rounded-2xl p-5">
                             <div class="flex items-center justify-between mb-3">
-                                <span class="fs-label">Add-ons</span>
+                                <span class="fs-label" x-text="itemPriced ? 'Windows & glass doors' : 'Add-ons'">Add-ons</span>
                                 <button type="button" @click="goStep(1)" class="text-[#081d3a] text-[12.5px] font-bold hover:text-[#f6e304] transition-colors">Edit</button>
                             </div>
-                            <p x-show="selectedAddons.length === 0" class="text-[#5b6779] text-[13.5px]">No add-ons selected.</p>
-                            <ul x-show="selectedAddons.length > 0" class="space-y-1.5">
-                                <template x-for="key in selectedAddons" :key="key">
+                            <p x-show="activeAddons.length === 0" class="text-[#5b6779] text-[13.5px]">No add-ons selected.</p>
+                            <ul x-show="activeAddons.length > 0" class="space-y-1.5">
+                                <template x-for="key in activeAddons" :key="key">
                                     <li class="flex items-center justify-between text-[13.5px]">
                                         <span class="text-[#081d3a]" x-text="addonLineLabel(key)"></span>
                                         <span class="text-[#081d3a] font-semibold" x-text="'+R' + addonCost(key)"></span>
@@ -925,6 +941,7 @@
                             <svg x-show="service.icon === 'deep'" class="w-5 h-5 text-[#f6e304]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                             <svg x-show="service.icon === 'eot'" class="w-5 h-5 text-[#f6e304]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                             <svg x-show="service.icon === 'construction'" class="w-5 h-5 text-[#f6e304]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                            <svg x-show="service.icon === 'window'" class="w-5 h-5 text-[#f6e304]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5" stroke-width="1.8"/><path stroke-linecap="round" stroke-width="1.8" d="M12 3v18M4 12h16"/></svg>
                         </div>
                         <div>
                             <p class="text-[#081d3a] font-black text-[16px] tracking-tight" x-text="service.name"></p>
@@ -962,7 +979,7 @@
                     <div x-show="!customQuote" class="pt-5">
                         <p class="fs-label mb-3">Price breakdown</p>
                         <div class="space-y-2 text-[13.5px]">
-                            <div class="flex items-center justify-between">
+                            <div x-show="!itemPriced" class="flex items-center justify-between">
                                 <span class="text-[#5b6779]" x-text="service.name + ' (base)'"></span>
                                 <span class="text-[#081d3a] font-semibold" x-text="'R' + service.base_price.toLocaleString()"></span>
                             </div>
@@ -978,13 +995,18 @@
                                 <span class="text-[#5b6779]" x-text="extraRoomsCount + ' extra room(s)'"></span>
                                 <span class="text-[#081d3a] font-semibold" x-text="'R' + extraRoomsCost.toLocaleString()"></span>
                             </div>
-                            <template x-for="key in selectedAddons" :key="key">
+                            <template x-for="key in activeAddons" :key="key">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[#5b6779]" x-text="addonLineLabel(key)"></span>
                                     <span class="text-[#081d3a] font-semibold" x-text="'R' + addonCost(key)"></span>
                                 </div>
                             </template>
-                            <div class="flex items-center justify-between">
+                            <div x-show="itemPriced && !activeAddons.length" x-cloak class="text-[#5b6779]">Add your windows and glass doors to see your price.</div>
+                            <div class="flex items-center justify-between" x-show="minimumTopUp > 0" x-cloak>
+                                <span class="text-[#5b6779]">Minimum call-out top-up</span>
+                                <span class="text-[#081d3a] font-semibold" x-text="'R' + minimumTopUp.toLocaleString()"></span>
+                            </div>
+                            <div x-show="service.service_fee > 0" class="flex items-center justify-between">
                                 <span class="text-[#5b6779]">Service fee</span>
                                 <span class="text-[#081d3a] font-semibold" x-text="'R' + service.service_fee"></span>
                             </div>

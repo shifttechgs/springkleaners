@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Client;
 use App\Models\User;
 use App\Support\QuoteExpiry;
+use App\Support\QuotePricing;
 use App\Support\Services;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
@@ -124,6 +125,8 @@ class BookingController extends Controller
         ]);
 
         $data = [...$data, ...Services::normaliseAddonSelection($data['addons'] ?? [], $data['addon_quantities'] ?? [])];
+        // Window Cleaning: priced from the windows and door panels booked, worked out here rather than trusted.
+        $data = QuotePricing::prepareItemBooking($data);
         // 5+ bedrooms is a custom quote: no price until an admin sets one, whatever the browser sent.
         if (($data['bedrooms'] ?? null) === Booking::CUSTOM_QUOTE_BEDROOMS) {
             $data['subtotal'] = $data['total'] = null;

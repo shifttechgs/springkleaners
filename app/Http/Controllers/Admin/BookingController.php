@@ -116,6 +116,8 @@ class BookingController extends Controller
         ]);
 
         $data = [...$data, ...Services::normaliseAddonSelection($data['addons'] ?? [], $data['addon_quantities'] ?? [])];
+        // Window Cleaning: priced from the windows and door panels booked.
+        $data = QuotePricing::prepareItemBooking($data);
 
         $date = Carbon::parse($data['date']);
 

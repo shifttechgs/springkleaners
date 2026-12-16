@@ -24,6 +24,8 @@ class Services
                 'bathroom_price' => (float) $service->bathroom_price,
                 'extra_room_price' => (float) $service->extra_room_price,
                 'service_fee' => (float) $service->service_fee,
+                'minimum_price' => (float) ($service->minimum_price ?? 0),
+                'pricing' => $service->pricing ?: Service::PRICING_ROOMS,
                 'avg_hours' => $service->avg_hours,
                 'unit_label' => $service->unit_label,
                 'bookable' => $service->bookable,
@@ -40,6 +42,26 @@ class Services
     public static function fromPrice(string $slug): string
     {
         return Prices::money(Prices::get($slug) ?? (float) config("cleaning_services.list.$slug.base_price", 0) + (float) config("cleaning_services.list.$slug.service_fee", 0));
+    }
+
+    /** True for a service priced only from the per-item add-ons booked (windows, door panels), not by rooms. */
+    public static function isItemPriced(?array $service): bool
+    {
+        return ($service['pricing'] ?? Service::PRICING_ROOMS) === Service::PRICING_ITEMS;
+    }
+
+    /** The lowest a booking of this service can cost: its minimum for a per-item service, else base + service fee. */
+    public static function startingAmount(array $service): float
+    {
+        return static::isItemPriced($service)
+            ? (float) ($service['minimum_price'] ?? 0)
+            : (float) ($service['base_price'] ?? 0) + (float) ($service['service_fee'] ?? 0);
+    }
+
+    /** Keys of the add-ons priced per item (windows, glass door panels): the only ones a per-item service offers. */
+    public static function unitAddonKeys(): array
+    {
+        return collect(static::addons())->filter(fn ($addon) => filled($addon['unit']))->pluck('key')->all();
     }
 
     public static function bookable(): array

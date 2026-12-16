@@ -13,10 +13,16 @@ class Service extends Model
         static::deleted(fn () => \App\Support\Prices::flush());
     }
 
+    /** Priced from base rate + bedrooms/bathrooms (most services). */
+    public const PRICING_ROOMS = 'rooms';
+
+    /** Priced only from the per-item add-ons booked (windows, glass door panels), e.g. Window Cleaning. */
+    public const PRICING_ITEMS = 'items';
+
     protected $fillable = [
         'slug', 'name', 'tagline', 'description', 'inclusions', 'icon', 'base_price',
         'included_bedrooms', 'included_bathrooms', 'bedroom_price', 'bathroom_price',
-        'extra_room_price', 'service_fee', 'avg_hours', 'unit_label', 'sort_order', 'bookable',
+        'extra_room_price', 'service_fee', 'minimum_price', 'pricing', 'avg_hours', 'unit_label', 'sort_order', 'bookable',
     ];
 
     protected $casts = [
@@ -26,6 +32,7 @@ class Service extends Model
         'bathroom_price' => 'decimal:2',
         'extra_room_price' => 'decimal:2',
         'service_fee' => 'decimal:2',
+        'minimum_price' => 'decimal:2',
         'included_bedrooms' => 'integer',
         'included_bathrooms' => 'integer',
         'avg_hours' => 'integer',

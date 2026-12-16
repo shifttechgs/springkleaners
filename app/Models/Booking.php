@@ -27,6 +27,14 @@ class Booking extends Model
         return $this->bedrooms === self::CUSTOM_QUOTE_BEDROOMS;
     }
 
+    /** True for a per-item service booking (Window Cleaning): priced by windows and panels, not rooms. */
+    public function isItemPriced(): bool
+    {
+        $pricing = $this->price_rates['pricing'] ?? \App\Support\Services::find((string) $this->service)['pricing'] ?? null;
+
+        return $pricing === Service::PRICING_ITEMS;
+    }
+
     /**
      * The slot a stored time belongs to. Older bookings were saved with single times ("9:00 AM", "2:00 PM"),
      * so anything before noon counts as the morning slot and anything from noon on as the afternoon slot.

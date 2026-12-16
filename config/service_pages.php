@@ -251,17 +251,19 @@ return [
         'blog_categories' => ['Tips'],
         'hero_image' => '/images/works/service-pages/window-cleaning.avif',
         'hero_alt' => 'SpringKleaners team member cleaning a large window',
-        'pricing_mode' => 'quote',
+        // Booked online like the wizard services, but priced per window / glass door panel (Services "items" pricing).
+        'pricing_mode' => 'items',
         'pricing_headline' => '{price:addon.windows}',
         'pricing_unit' => 'per window (inside & out)',
         'pricing_notes' => [
             '{price:addon.windows} per window, cleaned inside and out',
             '{price:addon.stacking-door-panels} per panel for folding / stacking glass doors',
             '{price:addon.sliding-door-panels} per panel for sliding glass doors',
+            '{price:window-cleaning.minimum} minimum call-out',
         ],
-        'cta_label' => 'Request a Quote',
+        'cta_label' => 'Book Window Cleaning',
         'faqs' => [
-            ['q' => 'How is window cleaning priced?', 'a' => '{price:addon.windows} per window, cleaned inside and out, and {price:addon.sliding-door-panels} per glass panel for folding/stacking doors and sliding doors. For example, 12 windows and a 4-panel sliding door comes to {price:12*addon.windows + 4*addon.sliding-door-panels}. Add them as extras when you book a clean online, or request a quote for a windows-only job.'],
+            ['q' => 'How is window cleaning priced?', 'a' => '{price:addon.windows} per window, cleaned inside and out, and {price:addon.sliding-door-panels} per glass panel for folding/stacking doors and sliding doors. For example, 12 windows and a 4-panel sliding door comes to {price:12*addon.windows + 4*addon.sliding-door-panels}. Book windows on their own online ({price:window-cleaning.minimum} minimum call-out), or add them as extras when you book a clean.'],
             ['q' => 'Do you clean upper-floor windows safely?', 'a' => 'Yes, accessible upper floors are cleaned with an extension pole system from the ground or an internal-access point. For properties needing rope access or scaffolding, we\'ll quote that separately with the right safety equipment.'],
             ['q' => 'Can you get rid of salt residue and hard water marks?', 'a' => 'Yes — salt residue from sea air is one of the most common issues we treat in Bloubergstrand, Big Bay and Table View, along with hard water marks and built-up grime in window tracks.'],
             ['q' => 'Do you clean window frames and tracks too, or just the glass?', 'a' => 'Both. Tracks are cleared of sand and grit before we wash the glass, and frames and sills are wiped down as standard — a clean pane in a gritty track doesn\'t actually solve the problem.'],

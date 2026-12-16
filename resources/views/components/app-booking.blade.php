@@ -103,10 +103,11 @@
         {{-- 3. Extras: windows and glass doors are priced per item, so they carry a count --}}
         <section x-show="!done && stepKey === 'extras'" x-cloak x-ref="step3" :class="dir > 0 ? 'qf-in-f' : 'qf-in-b'">
             <p class="text-[13px] font-semibold text-[#5b6779]" x-text="service ? service.name : ''"></p>
-            <h2 class="font-display text-[26px] leading-tight text-[#081d3a]">Any extras?</h2>
-            <p class="mt-1 text-[13px] text-[#5b6779]">Windows are priced per window. Nothing extra? Just continue.</p>
+            <h2 class="font-display text-[26px] leading-tight text-[#081d3a]" x-text="itemPriced ? 'How many windows and glass doors?' : 'Any extras?'">Any extras?</h2>
+            <p x-show="!itemPriced" class="mt-1 text-[13px] text-[#5b6779]">Windows are priced per window. Nothing extra? Just continue.</p>
+            <p x-show="itemPriced" x-cloak class="mt-1 text-[13px] text-[#5b6779]">Cleaned inside &amp; out. <span x-text="service ? money(service.minimum_price) : ''"></span> minimum call-out<span x-show="minimumApplies">, which applies to this job</span>.</p>
             <div class="mt-4 divide-y divide-[#081d3a]/10 rounded-2xl bg-white">
-                <template x-for="a in addonsList" :key="a.key">
+                <template x-for="a in visibleAddons" :key="a.key">
                     <div>
                         <button type="button" x-on:click="toggleAddon(a.key)" :aria-pressed="isOn(a.key)" class="press flex w-full items-center gap-3 px-4 py-3.5 text-left">
                             <span class="grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border-2 transition-colors" :class="isOn(a.key) ? 'border-[#081d3a] bg-[#081d3a]' : 'border-[#081d3a]/25'">
@@ -133,6 +134,7 @@
                 </template>
             </div>
             <p x-show="!addonsList.length" class="mt-3 text-[13px] text-[#5b6779]">Need windows or other extras? Mention them on WhatsApp after you book.</p>
+            <p x-show="itemPriced && errors.extras" x-cloak class="mt-3 text-[13px] text-red-600" role="alert">Tick windows or glass doors and say how many.</p>
         </section>
 
         {{-- 4. Suburb: tap one (typing only narrows the list), moves on by itself --}}
@@ -223,7 +225,7 @@
             <div class="mt-3 rounded-2xl bg-white p-3.5 text-[13.5px]">
                 <p class="font-bold text-[#081d3a]" x-text="service ? service.name : ''"></p>
                 <p class="text-[#5b6779]"><span x-text="whenLabel"></span> · <span x-text="selectedSuburb"></span></p>
-                <p x-show="selectedAddons.length" x-cloak class="mt-0.5 text-[#5b6779]">Extras: <span x-text="extrasSummary"></span></p>
+                <p x-show="activeAddons.length" x-cloak class="mt-0.5 text-[#5b6779]">Extras: <span x-text="extrasSummary"></span></p>
             </div>
             <div class="mt-3 space-y-2.5">
                 @foreach ([

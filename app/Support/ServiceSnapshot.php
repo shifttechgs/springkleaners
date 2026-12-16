@@ -104,16 +104,19 @@ class ServiceSnapshot
     {
         $floorTypes = collect($booking->floor_types ?? [])->filter();
 
-        $rows = [
-            ['label' => 'Property', 'value' => $booking->property_type ?: '—'],
-            ['label' => 'Bedrooms', 'value' => $booking->bedrooms ?: '—'],
-            ['label' => 'Bathrooms', 'value' => $booking->bathrooms ?: '—'],
-            ['label' => 'Extra Rooms', 'value' => $booking->extra_rooms ?: '—'],
-            ['label' => 'Flooring', 'value' => $floorTypes->isNotEmpty() ? $floorTypes->join(', ') : 'N/A'],
-            ['label' => 'Last Cleaned', 'value' => $booking->last_cleaned ?: 'N/A'],
-            ['label' => 'Pets on site', 'value' => $booking->pets ? 'Yes' : 'No'],
-            ['label' => 'Before & after photos', 'value' => static::photoConsentLabel($booking)],
-        ];
+        $rows = [['label' => 'Property', 'value' => $booking->property_type ?: '—']];
+
+        // Window Cleaning is priced per window and panel: room counts and flooring don't apply to it.
+        if (! $booking->isItemPriced()) {
+            $rows[] = ['label' => 'Bedrooms', 'value' => $booking->bedrooms ?: '—'];
+            $rows[] = ['label' => 'Bathrooms', 'value' => $booking->bathrooms ?: '—'];
+            $rows[] = ['label' => 'Extra Rooms', 'value' => $booking->extra_rooms ?: '—'];
+            $rows[] = ['label' => 'Flooring', 'value' => $floorTypes->isNotEmpty() ? $floorTypes->join(', ') : 'N/A'];
+            $rows[] = ['label' => 'Last Cleaned', 'value' => $booking->last_cleaned ?: 'N/A'];
+        }
+
+        $rows[] = ['label' => 'Pets on site', 'value' => $booking->pets ? 'Yes' : 'No'];
+        $rows[] = ['label' => 'Before & after photos', 'value' => static::photoConsentLabel($booking)];
 
         $hours = static::for($booking)['avg_hours'] ?? null;
 

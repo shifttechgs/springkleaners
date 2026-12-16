@@ -7,7 +7,7 @@
 @endif
 @section('whatsapp_message', "Hi SpringKleaners, I'd like a quote for {$content['label']}.")
 @section('app_tab', 'services')
-@if (($content['pricing_mode'] ?? 'wizard') === 'wizard' && ($service['bookable'] ?? false))
+@if (in_array($content['pricing_mode'] ?? 'wizard', ['wizard', 'items'], true) && ($service['bookable'] ?? false))
     @section('book_url', route('booking.show', ['service' => $slug]))
     @section('book_service', $slug)
 @endif
@@ -16,6 +16,8 @@
         $pricingMode = $content['pricing_mode'] ?? 'wizard';
         $isCustomQuote = $pricingMode === 'custom';
         $isQuoteMode = in_array($pricingMode, ['quote', 'custom'], true);
+        // Booked online, priced per item (Window Cleaning): the quote-style price card, with booking buttons.
+        $isItemsMode = $pricingMode === 'items';
         $quoteWhatsappUrl = \App\Support\WhatsApp::forService($content['label']);
 
         $serviceJsonLd = [
@@ -35,7 +37,8 @@
             $serviceJsonLd['offers'] = [
                 '@type' => 'Offer',
                 'priceCurrency' => 'ZAR',
-                'price' => $service['base_price'],
+                // A per-item service (Window Cleaning) has no base rate: it starts at its minimum call-out.
+                'price' => \App\Support\Services::isItemPriced($service) ? $service['minimum_price'] : $service['base_price'],
                 'url' => url()->current(),
             ];
         }
@@ -92,7 +95,7 @@
                         <x-arrow-button href="{{ $quoteWhatsappUrl }}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0">{{ $content['cta_label'] ?? 'Request a Quote' }}</x-arrow-button>
                         <x-arrow-button variant="outline" href="mailto:bookings@springkleaners.co.za" class="flex-shrink-0">Email Us</x-arrow-button>
                         @else
-                        <x-arrow-button href="{{ route('booking.show', ['service' => $slug]) }}" class="flex-shrink-0">Book This Service</x-arrow-button>
+                        <x-arrow-button href="{{ route('booking.show', ['service' => $slug]) }}" class="flex-shrink-0">{{ $isItemsMode ? ($content['cta_label'] ?? 'Book This Service') : 'Book This Service' }}</x-arrow-button>
                         <x-arrow-button variant="outline" href="{{ $quoteWhatsappUrl }}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0">WhatsApp Us</x-arrow-button>
                         @endif
                     </div>
@@ -147,7 +150,7 @@
                         </ul>
                         <x-arrow-button block href="{{ $quoteWhatsappUrl }}" target="_blank" rel="noopener noreferrer">{{ $content['cta_label'] ?? 'Get a Custom Quote' }}</x-arrow-button>
                         <p class="text-center text-white/60 text-[11px] mt-3">Free walkthrough · Fixed quote before we start</p>
-                        @elseif ($isQuoteMode)
+                        @elseif ($isQuoteMode || $isItemsMode)
                         <span class="text-white/50 text-[12px] font-medium">From</span>
                         <div class="flex items-baseline gap-2 mt-1 mb-5">
                             <span class="text-white text-[42px] font-extrabold tracking-tighter leading-none">{{ $content['pricing_headline'] }}</span>
@@ -161,8 +164,13 @@
                             </li>
                             @endforeach
                         </ul>
+                        @if ($isItemsMode)
+                        <x-arrow-button block href="{{ route('booking.show', ['service' => $slug]) }}">{{ $content['cta_label'] ?? 'Book This Service' }}</x-arrow-button>
+                        <p class="text-center text-white/60 text-[11px] mt-3">See your price as you book · Confirmed before we start</p>
+                        @else
                         <x-arrow-button block href="{{ $quoteWhatsappUrl }}" target="_blank" rel="noopener noreferrer">{{ $content['cta_label'] ?? 'Request a Quote' }}</x-arrow-button>
                         <p class="text-center text-white/60 text-[11px] mt-3">Free walkthrough · Fixed quote before we start</p>
+                        @endif
                         @else
                         <span class="text-white/50 text-[12px] font-medium">From</span>
                         <div class="flex items-baseline gap-2 mt-1 mb-5">

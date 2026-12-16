@@ -42,8 +42,11 @@ document.addEventListener('alpine:init', function () {
             indexOf(key) { return this.steps.indexOf(key) + 1 },
 
             get service() { return this.services[this.serviceKey] || null },
+            // Window Cleaning: no rooms, priced only from the windows and glass door panels, with a minimum call-out.
+            get itemPriced() { return !!this.service && this.service.pricing === 'items' },
             get subtotal() {
                 const s = this.service; if (!s) return 0;
+                if (this.itemPriced) return this.addonsCost;
                 return s.base_price
                     + Math.max(0, this.bedrooms - s.included_bedrooms) * s.bedroom_price
                     + Math.max(0, this.bathrooms - s.included_bathrooms) * s.bathroom_price
@@ -54,10 +57,14 @@ document.addEventListener('alpine:init', function () {
             // Add-ons: flat ones are on/off; per-item ones (windows, glass door panels) carry a count. Same pricing
             // and payload as the full booking form, so the quote and invoice match what the client saw here.
             addonOf(key) { return this.addonsList.find(a => a.key === key) },
+            // The extras this service offers: a per-item service only takes the per-item ones (windows, door panels).
+            get visibleAddons() { return this.itemPriced ? this.addonsList.filter(a => a.unit) : this.addonsList },
+            // What's booked and priced: extras chosen before switching to Window Cleaning that it doesn't offer drop out.
+            get activeAddons() { return this.selectedAddons.filter(k => this.visibleAddons.some(a => a.key === k)) },
             isOn(key) { return this.selectedAddons.includes(key) },
             qtyOf(key) { return this.addonQty[key] || 1 },
             addonCost(key) { const a = this.addonOf(key); return a ? a.price * (a.unit ? this.qtyOf(key) : 1) : 0 },
-            get addonsCost() { return this.selectedAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
+            get addonsCost() { return this.activeAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
             addonPriceLabel(a) { return '+' + this.money(a.price) + (a.unit ? ' / ' + a.unit : '') },
             addonLineLabel(key) { const a = this.addonOf(key); return a ? (a.unit ? a.label + ' × ' + this.qtyOf(key) : a.label) : '' },
             toggleAddon(key) {
@@ -71,14 +78,16 @@ document.addEventListener('alpine:init', function () {
                 this.addonQty[key] = q;
                 if (!this.isOn(key)) this.selectedAddons.push(key);
             },
-            get addonQuantities() { const out = {}; this.selectedAddons.forEach(k => { if (this.addonOf(k)?.unit) out[k] = this.qtyOf(k); }); return out },
-            get extrasSummary() { return this.selectedAddons.map(k => this.addonLineLabel(k)).join(', ') },
-            get total() { return this.subtotal + (this.service ? this.service.service_fee : 0) },
+            get addonQuantities() { const out = {}; this.activeAddons.forEach(k => { if (this.addonOf(k)?.unit) out[k] = this.qtyOf(k); }); return out },
+            get extrasSummary() { return this.activeAddons.map(k => this.addonLineLabel(k)).join(', ') },
+            get total() { const s = this.service; return s ? Math.max(this.subtotal + s.service_fee, s.minimum_price || 0) : 0 },
+            // The minimum call-out applies: the windows and panels chosen come to less than it.
+            get minimumApplies() { const s = this.service; return !!s && s.minimum_price > 0 && this.subtotal + s.service_fee < s.minimum_price },
             // 5+ bedrooms: no automatic price, we send a custom quote (Booking::CUSTOM_QUOTE_BEDROOMS).
-            get customQuote() { return this.bedrooms >= 5 },
+            get customQuote() { return !this.itemPriced && this.bedrooms >= 5 },
             get priceLabel() { return this.customQuote ? 'Custom quote' : this.money(this.total) },
             money(n) { return 'R' + Math.round(n).toLocaleString('en-US') },
-            fromPrice(key) { const s = this.services[key]; return s ? this.money(s.base_price + s.service_fee) : '' },
+            fromPrice(key) { const s = this.services[key]; return s ? this.money(s.pricing === 'items' ? s.minimum_price : s.base_price + s.service_fee) : '' },
             sizeLabel(n, max) { return n >= max ? max + '+' : String(n) },
 
             // Suburb: typed (with suggestions) or tapped.
@@ -124,6 +133,10 @@ document.addEventListener('alpine:init', function () {
                     this.errors.service = !this.service;
                     if (this.errors.service) return false;
                 }
+                if (k === 'extras' && this.itemPriced) {
+                    this.errors.extras = !this.activeAddons.length;
+                    if (this.errors.extras) return false;
+                }
                 if (k === 'when') {
                     this.errors.when = !this.date || !this.slot;
                     if (this.errors.when) return false;
@@ -134,13 +147,17 @@ document.addEventListener('alpine:init', function () {
                 this.serverError = '';
                 if (!this.stepValid()) return;
                 let n = this.step + 1;
+                // Window Cleaning has no rooms to size: straight on to how many windows and panels.
+                if (this.steps[n - 1] === 'size' && this.itemPriced) n++;
                 // A suburb already chosen (e.g. from the "do we clean in your suburb?" check) doesn't need asking again.
                 if (this.steps[n - 1] === 'where' && this.locationStatus === 'valid') n++;
                 this.go(n);
             },
             back() {
                 if (this.step <= 1) return;
-                this.go(this.step - 1);
+                let n = this.step - 1;
+                if (this.steps[n - 1] === 'size' && this.itemPriced && n > 1) n--;
+                this.go(n);
             },
             // Tap-first steps (app): choosing the only thing on the step moves on by itself.
             chooseService(key) { this.serviceKey = key; this.errors.service = false; setTimeout(() => this.next(), 180); },
@@ -152,7 +169,7 @@ document.addEventListener('alpine:init', function () {
                 // Each step counts once per visit, so going Back and forward again doesn't inflate the funnel.
                 if (!this.reached.includes(n)) {
                     this.reached.push(n);
-                    this.track('quote_step', { step_number: n, step_name: this.stepNames[n - 1], service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, custom_quote: this.customQuote, value: this.customQuote ? 0 : Math.round(this.total), currency: 'ZAR' });
+                    this.track('quote_step', { step_number: n, step_name: this.stepNames[n - 1], service: this.serviceKey, property_type: this.propertyType, addons: this.activeAddons.length, custom_quote: this.customQuote, value: this.customQuote ? 0 : Math.round(this.total), currency: 'ZAR' });
                 }
                 if (this.steps[n - 1] === 'when') this.loadDates();
                 this.$nextTick(() => {
@@ -168,7 +185,7 @@ document.addEventListener('alpine:init', function () {
                 if (d.suburb && this.suburbs.includes(d.suburb)) this.selectSuburb(d.suburb);
                 if (d.service && this.services[d.service]) {
                     this.serviceKey = d.service; this.errors.service = false;
-                    if (this.stepKey === 'service') this.go(2);
+                    if (this.stepKey === 'service') this.go(this.steps[1] === 'size' && this.itemPriced ? 3 : 2);
                 }
             },
             // Back to a fresh first step for another booking; availability is fetched again so the slot just
@@ -279,8 +296,8 @@ document.addEventListener('alpine:init', function () {
                             service: this.serviceKey, date: this.date, time: this.slot,
                             name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(), address: f.address.trim(), suburb: this.selectedSuburb,
                             property_type: this.propertyType, photo_consent: this.photoConsent,
-                            bedrooms: this.sizeLabel(this.bedrooms, 5), bathrooms: this.sizeLabel(this.bathrooms, 4), extra_rooms: this.sizeLabel(this.extraRooms, 4),
-                            addons: this.selectedAddons, addon_quantities: this.addonQuantities,
+                            bedrooms: this.itemPriced ? null : this.sizeLabel(this.bedrooms, 5), bathrooms: this.itemPriced ? null : this.sizeLabel(this.bathrooms, 4), extra_rooms: this.itemPriced ? null : this.sizeLabel(this.extraRooms, 4),
+                            addons: this.activeAddons, addon_quantities: this.addonQuantities,
                             booking_type: 'once-off', subtotal: this.customQuote ? null : this.subtotal, total: this.customQuote ? null : this.total,
                             company_website: f.website,
                         }),
@@ -288,7 +305,7 @@ document.addEventListener('alpine:init', function () {
                     const json = await res.json().catch(() => ({}));
                     if (res.ok && json.status === 'ok') {
                         this.done = true;
-                        this.track('generate_lead', { service: this.serviceKey, property_type: this.propertyType, addons: this.selectedAddons.length, custom_quote: this.customQuote, value: this.customQuote ? 0 : Math.round(this.total), currency: 'ZAR' });
+                        this.track('generate_lead', { service: this.serviceKey, property_type: this.propertyType, addons: this.activeAddons.length, custom_quote: this.customQuote, value: this.customQuote ? 0 : Math.round(this.total), currency: 'ZAR' });
                         this.$nextTick(() => this.keepInView()); return;
                     }
                     this.track('quote_error', { reason: json.status || ('http_' + res.status), step_number: this.step });

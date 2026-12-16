@@ -82,13 +82,13 @@
                     <p class="text-[#5b6779] text-[13px] leading-relaxed mb-5 flex-1">{{ $svc['tagline'] }}</p>
                     @if ($svcPricingMode === 'custom')
                     <p class="text-[#5b6779] text-[11px] mb-4">Custom quote</p>
-                    @elseif ($svcPricingMode === 'quote')
+                    @elseif (in_array($svcPricingMode, ['quote', 'items'], true))
                     <p class="text-[#5b6779] text-[11px] mb-4">From <span class="text-[#081d3a] font-bold">{{ $svcContent['pricing_headline'] }}</span> {{ $svcContent['pricing_unit'] }}</p>
                     @else
                     <p class="text-[#5b6779] text-[11px] mb-4">From <span class="text-[#081d3a] font-bold">R{{ number_format($svc['base_price']) }}</span> / {{ $svc['unit_label'] }}</p>
                     @endif
                     <div class="flex flex-col gap-2">
-                        @if ($svcPricingMode === 'wizard')
+                        @if (in_array($svcPricingMode, ['wizard', 'items'], true))
                         <a href="{{ route('booking.show', ['service' => $svcSlug, 'suburb' => $location['name']]) }}" class="text-center bg-[#081d3a] text-[#f6e304] font-semibold py-2.5 rounded-full hover:bg-[#0d2a4a] transition-all text-[13px]">
                             Book in {{ $location['name'] }}
                         </a>
@@ -123,10 +123,10 @@
             @php
                 $areaRegion = $location['region'] ?? 'Cape Town';
                 $onlineServices = collect($services)
-                    ->filter(fn ($svc, $svcSlug) => (config('service_pages.'.$svcSlug.'.pricing_mode') ?? 'wizard') === 'wizard')
+                    ->filter(fn ($svc, $svcSlug) => in_array(config('service_pages.'.$svcSlug.'.pricing_mode') ?? 'wizard', ['wizard', 'items'], true))
                     ->pluck('name');
                 $quoteServices = collect($services)
-                    ->filter(fn ($svc, $svcSlug) => (config('service_pages.'.$svcSlug.'.pricing_mode') ?? 'wizard') !== 'wizard')
+                    ->filter(fn ($svc, $svcSlug) => ! in_array(config('service_pages.'.$svcSlug.'.pricing_mode') ?? 'wizard', ['wizard', 'items'], true))
                     ->pluck('name');
 
                 $areaFaqs = [

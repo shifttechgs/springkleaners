@@ -31,6 +31,7 @@ class QuoteFlow
         'post-construction' => 'After building',
         'airbnb-turnover-cleaning' => 'Airbnb turnover',
         'recurring-house-cleaning' => 'Weekly clean',
+        'window-cleaning' => 'Windows only',
     ];
 
     /**
@@ -52,6 +53,9 @@ class QuoteFlow
                     'bathroom_price' => (float) $svc['bathroom_price'],
                     'extra_room_price' => (float) $svc['extra_room_price'],
                     'service_fee' => (float) $svc['service_fee'],
+                    // "items": priced only from the windows and door panels booked (Window Cleaning), never by rooms.
+                    'pricing' => $svc['pricing'],
+                    'minimum_price' => (float) $svc['minimum_price'],
                     // Same photo and description as the service's own page (config/service_pages.php).
                     'img' => config("service_pages.{$slug}.hero_image") ?: "/images/works/service-pages/{$slug}.avif",
                     'alt' => config("service_pages.{$slug}.hero_alt") ?: $svc['name'],

@@ -155,10 +155,91 @@ class AddonQuantitiesTest extends TestCase
         $this->assertSame(['windows' => 8], Booking::sole()->addon_quantities);
     }
 
-    public function test_window_cleaning_service_starts_at_fifty_rand_per_window(): void
+    public function test_window_cleaning_is_a_bookable_per_item_service_with_a_minimum_call_out(): void
     {
         $service = Services::find('window-cleaning');
 
-        $this->assertSame([50.0, 'window'], [$service['base_price'], $service['unit_label']]);
+        $this->assertTrue($service['bookable']);
+        $this->assertTrue(Services::isItemPriced($service));
+        $this->assertSame([0.0, 0.0, 500.0], [$service['base_price'], $service['service_fee'], $service['minimum_price']]);
+        $this->assertSame(500.0, Services::startingAmount($service));
+        $this->assertArrayHasKey('window-cleaning', Services::bookable());
+    }
+
+    public function test_a_window_cleaning_booking_is_priced_from_its_windows_and_panels_on_the_server(): void
+    {
+        // The browser's numbers and room fields are ignored: the price is worked out from the items booked.
+        $this->postJson('/book/reserve', $this->payload([
+            'service' => 'window-cleaning',
+            'bedrooms' => '4', 'bathrooms' => '2', 'extra_rooms' => '1',
+            'addons' => ['windows', 'sliding-door-panels', 'balcony'],
+            'addon_quantities' => ['windows' => 10, 'sliding-door-panels' => 6],
+            'subtotal' => 1, 'total' => 1,
+        ]))->assertOk();
+
+        $booking = Booking::sole();
+
+        $this->assertSame(['windows', 'sliding-door-panels'], $booking->addons, 'Flat extras are not offered with Window Cleaning');
+        $this->assertSame(['windows' => 10, 'sliding-door-panels' => 6], $booking->addon_quantities);
+        $this->assertNull($booking->bedrooms);
+        $this->assertSame([980.0, 980.0], [(float) $booking->subtotal, (float) $booking->total]);
+        $this->assertTrue($booking->isItemPriced());
+
+        $lines = QuotePricing::lineItems($booking);
+        $this->assertSame(['Windows (inside & out) (per window)', 'Sliding glass doors (per panel)'], array_column($lines, 'description'), 'No base-rate, room or R0 fee lines');
+        $this->assertSame(980.0, QuotePricing::total($lines));
+
+        $labels = array_column(ServiceSnapshot::jobDetails($booking), 'label');
+        $this->assertNotContains('Bedrooms', $labels);
+        $this->assertNotContains('Flooring', $labels);
+    }
+
+    public function test_a_small_window_job_is_charged_the_minimum_call_out(): void
+    {
+        $this->postJson('/book/reserve', $this->payload([
+            'service' => 'window-cleaning',
+            'addons' => ['windows'],
+            'addon_quantities' => ['windows' => 3],
+        ]))->assertOk();
+
+        $booking = Booking::sole();
+        $this->assertSame([150.0, 500.0], [(float) $booking->subtotal, (float) $booking->total]);
+
+        $lines = collect(QuotePricing::lineItems($booking))->keyBy('description');
+        $this->assertSame(350.0, $lines['Minimum call-out top-up']['total']);
+        $this->assertSame(500.0, QuotePricing::total($lines->values()->all()), 'The quote lines add up to the price charged');
+    }
+
+    public function test_a_window_cleaning_booking_needs_at_least_one_window_or_panel(): void
+    {
+        $this->postJson('/book/reserve', $this->payload([
+            'service' => 'window-cleaning',
+            'addons' => ['balcony'],
+        ]))->assertStatus(422)->assertJsonValidationErrors('addons');
+
+        $this->assertSame(0, Booking::count());
+    }
+
+    public function test_admin_can_record_a_window_cleaning_booking(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post(route('admin.bookings.store'), $this->payload([
+            'service' => 'window-cleaning',
+            'addons' => ['windows', 'sliding-door-panels'],
+            'addon_quantities' => ['windows' => 10, 'sliding-door-panels' => 6],
+        ]))->assertRedirect();
+
+        $this->assertSame(980.0, (float) Booking::sole()->total);
+    }
+
+    public function test_existing_bookings_without_a_minimum_keep_their_price(): void
+    {
+        $this->postJson('/book/reserve', $this->payload())->assertOk();
+
+        $booking = Booking::sole();
+        $booking->update(['price_rates' => collect($booking->price_rates)->except(['minimum_price', 'pricing'])->all()]);
+
+        $descriptions = array_column(QuotePricing::lineItems($booking->fresh()), 'description');
+        $this->assertNotContains('Minimum call-out top-up', $descriptions);
+        $this->assertStringContainsString('base rate', $descriptions[0]);
     }
 }

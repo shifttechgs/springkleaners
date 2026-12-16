@@ -51,6 +51,10 @@
         services: {{ Illuminate\Support\Js::from($services) }},
         selectedService: {{ Illuminate\Support\Js::from(old('service', array_key_first($services))) }},
         get service() { return this.services[this.selectedService]; },
+        // Window Cleaning: no rooms, priced only from the windows and glass door panels, with a minimum call-out.
+        get itemPriced() { return !!this.service && this.service.pricing === 'items' },
+        get visibleAddons() { return this.itemPriced ? this.addonsList.filter(a => a.unit) : this.addonsList },
+        get activeAddons() { return this.selectedAddons.filter(k => this.visibleAddons.some(a => a.key === k)) },
         addonsList: {{ Illuminate\Support\Js::from($addons) }},
         timeSlots: {{ Illuminate\Support\Js::from($timeSlots) }},
 
@@ -88,7 +92,7 @@
             this.addonQty[key] = q;
             if (!this.selectedAddons.includes(key)) this.selectedAddons.push(key);
         },
-        get unitAddonQuantities() { const out = {}; this.selectedAddons.forEach(k => { if (this.isUnitAddon(k)) out[k] = this.qtyOf(k); }); return out },
+        get unitAddonQuantities() { const out = {}; this.activeAddons.forEach(k => { if (this.isUnitAddon(k)) out[k] = this.qtyOf(k); }); return out },
         toggleAddon(key) {
             if (this.selectedAddons.includes(key)) { this.selectedAddons = this.selectedAddons.filter(k => k !== key); }
             else { this.selectedAddons.push(key); if (this.isUnitAddon(key)) this.addonQty[key] = this.addonQty[key] || 1; }
@@ -106,9 +110,10 @@
         get extraBedroomCost() { return Math.max(0, this.bedroomCount - this.service.included_bedrooms) * this.service.bedroom_price },
         get extraBathroomCost() { return Math.max(0, this.bathroomCount - this.service.included_bathrooms) * this.service.bathroom_price },
         get extraRoomsCost() { return this.extraRoomsCount * this.service.extra_room_price },
-        get addonsCost() { return this.selectedAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
-        get subtotal() { return this.service.base_price + this.extraBedroomCost + this.extraBathroomCost + this.extraRoomsCost + this.addonsCost },
-        get total() { return this.subtotal + this.service.service_fee },
+        get addonsCost() { return this.activeAddons.reduce((sum, key) => sum + this.addonCost(key), 0) },
+        get subtotal() { return this.itemPriced ? this.addonsCost : this.service.base_price + this.extraBedroomCost + this.extraBathroomCost + this.extraRoomsCost + this.addonsCost },
+        get total() { return Math.max(this.subtotal + this.service.service_fee, this.service.minimum_price || 0) },
+        get minimumTopUp() { return Math.max(0, (this.service.minimum_price || 0) - (this.subtotal + this.service.service_fee)) },
 
         calMonth: (new Date()).getMonth(), calYear: (new Date()).getFullYear(),
         selectedDate: null, selectedTime: null,
@@ -169,7 +174,7 @@
             this.fetchAvailability();
         },
 
-        errors: { name: false, phone: false, dateTime: false },
+        errors: { name: false, phone: false, addons: false, dateTime: false },
         // Returning clients: search by name or phone (recent clients when empty), fill from their last booking.
         async findClients() {
             const seq = ++this.clientSearchSeq;
@@ -205,6 +210,7 @@
         },
         next() {
             if (this.step === 2 && !this.validateClientStep()) return;
+            if (this.step === 3) { this.errors.addons = this.itemPriced && !this.activeAddons.length; if (this.errors.addons) return; }
             if (this.step === 4 && !this.validateScheduleStep()) return;
             if (this.step === this.totalSteps) { this.$refs.form.requestSubmit(); return; }
             this.goStep(this.step + 1);
@@ -267,7 +273,7 @@
         <input type="hidden" name="subtotal" :value="subtotal">
         <input type="hidden" name="total" :value="total">
         <template x-for="t in floorTypes" :key="t"><input type="hidden" name="floor_types[]" :value="t"></template>
-        <template x-for="key in selectedAddons" :key="key"><input type="hidden" name="addons[]" :value="key"></template>
+        <template x-for="key in activeAddons" :key="key"><input type="hidden" name="addons[]" :value="key"></template>
         <template x-for="(qty, key) in unitAddonQuantities" :key="key"><input type="hidden" :name="'addon_quantities[' + key + ']'" :value="qty"></template>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -294,7 +300,9 @@
                             <button type="button" @click="propertyType = 'Townhouse'" :class="propertyType === 'Townhouse' ? 'type-active' : 'type-inactive'" class="type-btn">Townhouse</button>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                        <p x-show="itemPriced" x-cloak class="text-label text-[12.5px] mb-5">Priced per window and glass door panel: add them under Extras (step 3). Minimum call-out <span x-text="'R' + (service.minimum_price || 0).toLocaleString()"></span>.</p>
+
+                        <div x-show="!itemPriced" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                             <div>
                                 <label class="fl">Bedrooms</label>
                                 <select x-model="bedrooms" class="fi cursor-pointer">
@@ -326,7 +334,7 @@
                             </div>
                         </div>
 
-                        <div class="mb-5">
+                        <div x-show="!itemPriced" class="mb-5">
                             <label class="fl">Last professionally cleaned</label>
                             <div class="flex flex-wrap gap-2">
                                 <template x-for="opt in ['Never / unsure', '6+ months ago', '3-6 months ago', '1-3 months ago']" :key="opt">
@@ -335,7 +343,7 @@
                             </div>
                         </div>
 
-                        <div class="mb-5">
+                        <div x-show="!itemPriced" class="mb-5">
                             <label class="fl">Flooring <span class="normal-case font-normal text-label">(select all that apply)</span></label>
                             <div class="flex flex-wrap gap-2">
                                 <template x-for="ft in floorTypeOptions" :key="ft">
@@ -440,10 +448,12 @@
                 {{-- ── STEP 3: EXTRAS & NOTES ── --}}
                 <div x-show="step === 3" x-cloak class="space-y-6">
                     <div class="card p-4 sm:p-6">
-                        <h2 class="font-bold text-[14px] tracking-tight mb-1">Add-on extras</h2>
-                        <p class="text-label text-[12.5px] mb-4">Optional — added to the estimate.</p>
+                        <h2 class="font-bold text-[14px] tracking-tight mb-1" x-text="itemPriced ? 'Windows & glass doors' : 'Add-on extras'">Add-on extras</h2>
+                        <p x-show="!itemPriced" class="text-label text-[12.5px] mb-4">Optional — added to the estimate.</p>
+                        <p x-show="itemPriced" x-cloak class="text-[12.5px] mb-4" :class="errors.addons ? 'text-rose-600 font-semibold' : 'text-label'">Tick what needs cleaning and set how many.</p>
+                        @error('addons')<p class="text-rose-600 text-[12.5px] font-semibold mb-4">{{ $message }}</p>@enderror
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <template x-for="addon in addonsList" :key="addon.key">
+                            <template x-for="addon in visibleAddons" :key="addon.key">
                                 <div @click="toggleAddon(addon.key)" class="addon-card" :class="selectedAddons.includes(addon.key) ? 'addon-active' : ''">
                                     <div class="flex items-start gap-3">
                                         <div class="w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 mt-0.5" :class="selectedAddons.includes(addon.key) ? 'bg-navy border-navy' : 'border-[#dbe0ea]'">
@@ -599,7 +609,7 @@
                                 <div class="grid grid-cols-2 gap-y-1.5 text-[13px]">
                                     <span class="text-muted">Service</span><span class="text-ink font-semibold" x-text="service.name"></span>
                                     <span class="text-muted">Property type</span><span class="text-ink font-semibold" x-text="propertyType"></span>
-                                    <span class="text-muted">Bedrooms / Bathrooms</span><span class="text-ink font-semibold" x-text="bedrooms + ' / ' + bathrooms"></span>
+                                    <span x-show="!itemPriced" class="text-muted">Bedrooms / Bathrooms</span><span x-show="!itemPriced" class="text-ink font-semibold" x-text="bedrooms + ' / ' + bathrooms"></span>
                                 </div>
                             </div>
 
@@ -608,7 +618,7 @@
                                     <span class="fl mb-0">Add-ons</span>
                                     <button type="button" @click="goStep(3)" class="text-navy text-[12px] font-bold hover:opacity-70 transition-opacity">Edit</button>
                                 </div>
-                                <p class="text-ink font-semibold text-[13.5px]" x-text="selectedAddons.length ? selectedAddons.length + ' selected' : 'None'"></p>
+                                <p class="text-ink font-semibold text-[13.5px]" x-text="activeAddons.length ? activeAddons.map(k => addonLineLabel(k)).join(', ') : 'None'"></p>
                             </div>
 
                             <div class="border border-line rounded-xl p-4">
@@ -657,7 +667,7 @@
                     <div class="pt-4">
                         <p class="fl mb-3">Price breakdown</p>
                         <div class="space-y-2 text-[13px]">
-                            <div class="flex items-center justify-between">
+                            <div x-show="!itemPriced" class="flex items-center justify-between">
                                 <span class="text-muted" x-text="service.name + ' (base)'"></span>
                                 <span class="text-ink font-semibold" x-text="'R' + service.base_price.toLocaleString()"></span>
                             </div>
@@ -673,13 +683,17 @@
                                 <span class="text-muted" x-text="extraRoomsCount + ' extra room(s)'"></span>
                                 <span class="text-ink font-semibold" x-text="'R' + extraRoomsCost.toLocaleString()"></span>
                             </div>
-                            <template x-for="key in selectedAddons" :key="key">
+                            <template x-for="key in activeAddons" :key="key">
                                 <div class="flex items-center justify-between">
                                     <span class="text-muted" x-text="addonLineLabel(key)"></span>
                                     <span class="text-ink font-semibold" x-text="'R' + addonCost(key)"></span>
                                 </div>
                             </template>
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between" x-show="minimumTopUp > 0" x-cloak>
+                                <span class="text-muted">Minimum call-out top-up</span>
+                                <span class="text-ink font-semibold" x-text="'R' + minimumTopUp.toLocaleString()"></span>
+                            </div>
+                            <div x-show="service.service_fee > 0" class="flex items-center justify-between">
                                 <span class="text-muted">Service fee</span>
                                 <span class="text-ink font-semibold" x-text="'R' + service.service_fee"></span>
                             </div>

@@ -105,7 +105,7 @@
                             :class="errors.service ? 'border-red-400' : (open ? 'border-[#f6e304] ring-2 ring-[#f6e304]/30' : 'border-[#081d3a]/15 hover:border-[#081d3a]/35')">
                         <span class="min-w-0 flex items-baseline gap-2">
                             <span class="truncate text-[14px] font-semibold text-[#081d3a]" x-text="service ? service.name : 'Choose a service'">{{ $quoteFlow['services'][$quoteFlow['defaultService']]['name'] ?? 'Choose a service' }}</span>
-                            <span x-show="service" class="flex-shrink-0 text-[12px] text-[#5b6779]" x-text="service ? 'from ' + money(service.base_price + service.service_fee) : ''">@if ($svc0 = $quoteFlow['services'][$quoteFlow['defaultService']] ?? null)from R{{ number_format($svc0['base_price'] + $svc0['service_fee']) }}@endif</span>
+                            <span x-show="service" class="flex-shrink-0 text-[12px] text-[#5b6779]" x-text="service ? 'from ' + fromPrice(serviceKey) : ''">@if ($svc0 = $quoteFlow['services'][$quoteFlow['defaultService']] ?? null)from R{{ number_format(\App\Support\Services::startingAmount($svc0)) }}@endif</span>
                         </span>
                         <svg class="h-4 w-4 flex-shrink-0 text-[#081d3a]/55 transition-transform duration-200" :class="open && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </button>
@@ -120,7 +120,7 @@
                                 :class="active === i ? 'bg-[#081d3a]/[0.06]' : ''">
                                 <span class="min-w-0">
                                     <span class="block truncate text-[14px] font-semibold text-[#081d3a]" x-text="services[key].name"></span>
-                                    <span class="block text-[12px] text-[#5b6779]" x-text="'from ' + money(services[key].base_price + services[key].service_fee)"></span>
+                                    <span class="block text-[12px] text-[#5b6779]" x-text="'from ' + fromPrice(key)"></span>
                                 </span>
                                 <svg x-show="key === serviceKey" class="h-4 w-4 flex-shrink-0 text-[#081d3a]" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             </li>
@@ -170,9 +170,10 @@
 
         {{-- Step 3: extras, priced per item where it applies (windows, glass door panels) --}}
         <div x-show="stepKey === 'extras'" x-cloak x-ref="step3">
-            <p class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Any extras? <span class="font-normal text-[#5b6779]">Windows are priced per window.</span></p>
+            <p x-show="!itemPriced" class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">Any extras? <span class="font-normal text-[#5b6779]">Windows are priced per window.</span></p>
+            <p x-show="itemPriced" x-cloak class="text-[#081d3a]/80 text-[13px] mb-1.5 font-semibold">How many windows and glass doors? <span class="font-normal text-[#5b6779]">Cleaned inside &amp; out.</span></p>
             <div class="max-h-[288px] overflow-y-auto overscroll-contain space-y-1.5 -mx-1 px-1">
-                <template x-for="a in addonsList" :key="a.key">
+                <template x-for="a in visibleAddons" :key="a.key">
                     <div class="bg-white border rounded-lg transition-colors" :class="isOn(a.key) ? 'border-[#081d3a]' : 'border-[#081d3a]/10'">
                         <button type="button" x-on:click="toggleAddon(a.key)" :aria-pressed="isOn(a.key)" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-left">
                             <span class="w-5 h-5 rounded-md border-2 flex-shrink-0 grid place-items-center transition-colors" :class="isOn(a.key) ? 'bg-[#081d3a] border-[#081d3a]' : 'border-[#081d3a]/25'">
@@ -195,7 +196,11 @@
                 </template>
             </div>
             <p x-show="!addonsList.length" class="text-[#5b6779] text-[13px]">Need windows or other extras? Add them in a note on the <a :href="fullFormLink" class="underline">full form</a>.</p>
-            <p class="text-[#5b6779] text-[12px] pt-2">Nothing extra? Just carry on.</p>
+            <p x-show="!itemPriced" class="text-[#5b6779] text-[12px] pt-2">Nothing extra? Just carry on.</p>
+            <p x-show="itemPriced && errors.extras" x-cloak class="text-red-600 text-[12px] pt-2" role="alert">Tick windows or glass doors and say how many.</p>
+            <p x-show="itemPriced" x-cloak class="text-[#5b6779] text-[12px] pt-2">
+                <span x-text="service ? money(service.minimum_price) : ''"></span> minimum call-out<span x-show="minimumApplies">, which applies to this job</span>. Your price is confirmed before we start.
+            </p>
         </div>
 
         {{-- Step 4: real availability --}}
@@ -277,7 +282,7 @@
             <p class="text-[#5b6779] text-[12.5px] bg-white border border-[#081d3a]/10 rounded-lg px-3 py-2">
                 <span class="font-semibold text-[#081d3a]" x-text="service ? service.name : ''"></span>
                 &middot; <span x-text="whenLabel"></span> &middot; <span x-text="selectedSuburb"></span>
-                <span x-show="selectedAddons.length" x-cloak class="block mt-0.5">Extras: <span x-text="extrasSummary"></span></span>
+                <span x-show="activeAddons.length" x-cloak class="block mt-0.5">Extras: <span x-text="extrasSummary"></span></span>
             </p>
         </div>
 
@@ -290,7 +295,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
             </button>
             <div class="flex-1" x-show="stepKey !== 'details'">
-                <x-arrow-button block x-on:click="next()"><span x-text="{ clean: 'See my price', size: 'Add extras', extras: selectedAddons.length ? 'Pick a date' : 'No extras, pick a date', when: 'Almost done' }[stepKey]">See my price</span></x-arrow-button>
+                <x-arrow-button block x-on:click="next()"><span x-text="{ clean: itemPriced ? 'Add your windows' : 'See my price', size: 'Add extras', extras: (itemPriced || activeAddons.length) ? 'Pick a date' : 'No extras, pick a date', when: 'Almost done' }[stepKey]">See my price</span></x-arrow-button>
             </div>
             <div class="flex-1" x-show="stepKey === 'details'" x-cloak>
                 <x-arrow-button block x-on:click="submit()" x-bind:disabled="submitting" x-bind:aria-busy="submitting ? 'true' : 'false'" class="disabled:opacity-80 disabled:cursor-wait">

@@ -59,7 +59,7 @@
                 <img src="{{ $s['img'] }}"{!! \App\Support\Img::attrs($s['img'], '(min-width: 640px) 33vw, 50vw') !!} alt="{{ $s['alt'] }}" loading="lazy" class="aspect-[4/3] w-full object-cover">
                 <span class="block px-3 pb-3 pt-2.5">
                     <span class="block text-[15px] font-bold leading-tight text-[#081d3a]">{{ $s['short'] }}</span>
-                    <span class="mt-0.5 block text-[12.5px] text-[#5b6779]">from R{{ number_format($s['base_price'] + $s['service_fee']) }}</span>
+                    <span class="mt-0.5 block text-[12.5px] text-[#5b6779]">from R{{ number_format(\App\Support\Services::startingAmount($s)) }}</span>
                 </span>
             </button>
         @endforeach

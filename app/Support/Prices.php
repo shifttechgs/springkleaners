@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
  *                                     (2 bed, 1 bath) costs, the same figure the quote card shows → R1,800
  *   {price:deep-cleaning.base}        base price alone, without the service fee
  *   {price:deep-cleaning.service_fee} the service fee
+ *   {price:window-cleaning.minimum}   minimum call-out (a per-item service's {price:slug} is this too) → R500
  *   {price:deep-cleaning.bedroom}     per extra bedroom    → R100
  *   {price:deep-cleaning.bathroom}    per extra bathroom   → R150
  *   {price:deep-cleaning.extra_room}  per extra room
@@ -34,7 +35,11 @@ class Prices
             return Cache::remember(self::CACHE_KEY, 600, function () {
                 $table = [];
                 foreach (Service::all() as $service) {
-                    $table[$service->slug] = (float) $service->base_price + (float) $service->service_fee;
+                    // What the service starts at: base + fee, or the minimum call-out for a per-item service (windows).
+                    $table[$service->slug] = $service->pricing === Service::PRICING_ITEMS
+                        ? (float) $service->minimum_price
+                        : (float) $service->base_price + (float) $service->service_fee;
+                    $table[$service->slug.'.minimum'] = (float) $service->minimum_price;
                     $table[$service->slug.'.base'] = (float) $service->base_price;
                     $table[$service->slug.'.bedroom'] = (float) $service->bedroom_price;
                     $table[$service->slug.'.bathroom'] = (float) $service->bathroom_price;

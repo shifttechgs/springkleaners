@@ -76,10 +76,15 @@ class ServiceController extends Controller
             'bathroom_price' => 'required|numeric|min:0',
             'extra_room_price' => 'required|numeric|min:0',
             'service_fee' => 'required|numeric|min:0',
+            'minimum_price' => 'nullable|numeric|min:0',
+            'pricing' => 'nullable|in:rooms,items',
             'avg_hours' => 'required|integer|min:0',
             'unit_label' => 'nullable|string|max:50',
             'sort_order' => 'nullable|integer|min:0',
         ]);
+
+        $data['minimum_price'] = (float) ($data['minimum_price'] ?? 0);
+        $data['pricing'] = $data['pricing'] ?? 'rooms';
 
         // The form takes one inclusion per line; store it as a clean list.
         $data['inclusions'] = collect(preg_split('/\r\n|\r|\n/', $data['inclusions'] ?? ''))

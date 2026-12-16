@@ -248,8 +248,23 @@ class StructuredDataTest extends TestCase
         return [
             'carpet-cleaning' => ['carpet-cleaning', 950],
             'upholstery-cleaning' => ['upholstery-cleaning', 800],
-            'window-cleaning' => ['window-cleaning', 50],
         ];
+    }
+
+    public function test_window_cleaning_page_books_online_and_is_offered_in_the_booking_wizard(): void
+    {
+        $html = $this->get('/services/window-cleaning')->assertStatus(200)->getContent();
+
+        $service = collect($this->ldJsonBlocks($html))->firstWhere('@type', 'Service');
+        $this->assertEquals(500, $service['offers']['price'], 'Starts at the minimum call-out');
+        $this->assertStringContainsString('Book Window Cleaning', $html);
+        $this->assertStringContainsString(route('booking.show', ['service' => 'window-cleaning']), $html);
+        $this->assertStringNotContainsString('Request a Quote', $html);
+        $this->assertStringContainsString('R500 minimum call-out', $html);
+
+        $book = $this->get('/book')->assertStatus(200)->getContent();
+        preg_match("#services:\s*JSON\.parse\('(.*?)'\)#s", $book, $matches);
+        $this->assertStringContainsString('window-cleaning', $matches[1]);
     }
 
     #[DataProvider('quoteModeServices')]
